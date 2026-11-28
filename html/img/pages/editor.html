@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>照片编辑器 - huzf.cn</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    .editor-layout { display: flex; gap: 16px; align-items: flex-start; }
+    .editor-tools { width: 240px; flex-shrink: 0; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+    .editor-tools h4 { font-size: 12px; font-weight: 700; color: var(--gray-light); text-transform: uppercase; letter-spacing: 0.5px; margin: 12px 0 8px; }
+    .editor-tools h4:first-child { margin-top: 0; }
+    .tool-btn { display: block; width: 100%; text-align: left; padding: 8px 10px; background: none; border-radius: var(--radius-sm); font-size: 13px; color: var(--dark); transition: var(--transition); cursor: pointer; border: none; margin-bottom: 2px; }
+    .tool-btn:hover { background: #f5f5f5; }
+    .tool-btn.active { background: #eff6ff; color: var(--primary); font-weight: 600; }
+    .editor-canvas-wrap { flex: 1; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; text-align: center; min-height: 400px; display: flex; align-items: center; justify-content: center; }
+    #editorCanvas { max-width: 100%; max-height: 600px; border: 1px solid #eee; }
+    .effect-btn { display: inline-block; padding: 6px 12px; margin: 2px; border-radius: var(--radius-sm); background: #f5f5f5; font-size: 12px; cursor: pointer; border: 1.5px solid transparent; transition: var(--transition); }
+    .effect-btn:hover, .effect-btn.active { border-color: var(--primary); background: #eff6ff; }
+    .prop-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+    .prop-row label { font-size: 12px; min-width: 50px; color: var(--gray); }
+    .prop-row input, .prop-row select { padding: 6px 8px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 12px; }
+    .prop-row input[type="range"] { width: 100px; }
+    .prop-row input[type="color"] { width: 32px; height: 30px; padding: 1px; }
+    @media (max-width: 768px) { .editor-layout { flex-direction: column; } .editor-tools { width: 100%; } }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="../index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="../index.html">首页</a>
+      <div class="nav-dropdown">
+        <a href="#" class="active">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="compress.html">压缩图片</a>
+          <a href="resize.html">调整尺寸</a>
+          <a href="crop.html">裁剪图片</a>
+          <a href="convert.html">格式转换</a>
+          <a href="rotate.html">旋转图片</a>
+          <a href="editor.html" class="active">照片编辑器</a>
+          <a href="enhance.html">提升图片质量</a>
+          <a href="bgremove.html">去除背景</a>
+          <a href="watermark.html">图片加水印</a>
+          <a href="meme.html">搞笑创意图片</a>
+          <a href="blur.html">模糊面部</a>
+          <a href="html2img.html">HTML转图片</a>
+        </div>
+      </div>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>照片编辑器</h1>
+  <p>添加文字、效果、边框、贴纸，编辑您的照片</p>
+</section>
+
+<div class="upload-section">
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-icon">🎨</div>
+    <h3>将图片拖放到这里</h3>
+    <p>或者点击选择文件</p>
+    <div class="formats">支持 JPG、PNG、GIF、WebP 格式</div>
+    <span class="upload-btn">选择图片</span>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+</div>
+
+<div class="page-content" id="workArea" style="display:none;">
+  <div class="editor-layout">
+    <div class="editor-tools">
+      <h4>工具</h4>
+      <button class="tool-btn active" data-tool="text">添加文字</button>
+      <button class="tool-btn" data-tool="effects">滤镜效果</button>
+      <button class="tool-btn" data-tool="border">添加边框</button>
+      <button class="tool-btn" data-tool="sticker">添加贴纸</button>
+
+      <div id="panel-text">
+        <h4>文字设置</h4>
+        <div class="prop-row"><label>内容：</label><input type="text" id="textContent" value="huzf.cn" style="flex:1;"></div>
+        <div class="prop-row"><label>字号：</label><input type="range" id="textSize" min="12" max="120" value="36"><span id="textSizeVal">36</span></div>
+        <div class="prop-row"><label>颜色：</label><input type="color" id="textColor" value="#ffffff"></div>
+        <div class="prop-row"><label>描边：</label><input type="color" id="strokeColor" value="#000000"><label><input type="checkbox" id="useStroke" checked> 启用</label></div>
+        <div class="prop-row"><label>X：</label><input type="number" id="textX" value="50" style="width:60px;"><label>Y：</label><input type="number" id="textY" value="50" style="width:60px;"></div>
+        <button class="btn btn-primary" id="addTextBtn" style="width:100%;margin-top:8px;">添加文字</button>
+      </div>
+
+      <div id="panel-effects" style="display:none;">
+        <h4>滤镜效果</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+          <button class="effect-btn" data-effect="none">无</button>
+          <button class="effect-btn" data-effect="grayscale">黑白</button>
+          <button class="effect-btn" data-effect="sepia">复古</button>
+          <button class="effect-btn" data-effect="invert">反色</button>
+          <button class="effect-btn" data-effect="bright">明亮</button>
+          <button class="effect-btn" data-effect="dark">暗淡</button>
+          <button class="effect-btn" data-effect="warm">暖色</button>
+          <button class="effect-btn" data-effect="cool">冷色</button>
+          <button class="effect-btn" data-effect="vintage">怀旧</button>
+          <button class="effect-btn" data-effect="highcontrast">高对比</button>
+        </div>
+      </div>
+
+      <div id="panel-border" style="display:none;">
+        <h4>边框设置</h4>
+        <div class="prop-row"><label>宽度：</label><input type="range" id="borderWidth" min="1" max="50" value="10"><span id="borderWidthVal">10</span></div>
+        <div class="prop-row"><label>颜色：</label><input type="color" id="borderColor" value="#ffffff"></div>
+        <div class="prop-row"><label>圆角：</label><input type="range" id="borderRadius" min="0" max="100" value="0"><span id="borderRadiusVal">0</span></div>
+        <button class="btn btn-primary" id="addBorderBtn" style="width:100%;margin-top:8px;">应用边框</button>
+      </div>
+
+      <div id="panel-sticker" style="display:none;">
+        <h4>贴纸</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;font-size:28px;">
+          <button class="effect-btn sticker-btn" data-s="⭐">⭐</button>
+          <button class="effect-btn sticker-btn" data-s="❤️">❤️</button>
+          <button class="effect-btn sticker-btn" data-s="👍">👍</button>
+          <button class="effect-btn sticker-btn" data-s="🎉">🎉</button>
+          <button class="effect-btn sticker-btn" data-s="🔥">🔥</button>
+          <button class="effect-btn sticker-btn" data-s="😊">😊</button>
+          <button class="effect-btn sticker-btn" data-s="🌈">🌈</button>
+          <button class="effect-btn sticker-btn" data-s="💎">💎</button>
+          <button class="effect-btn sticker-btn" data-s="🎵">🎵</button>
+          <button class="effect-btn sticker-btn" data-s="🌸">🌸</button>
+        </div>
+        <div class="prop-row"><label>大小：</label><input type="range" id="stickerSize" min="20" max="200" value="60"><span id="stickerSizeVal">60</span></div>
+        <div class="prop-row"><label>X：</label><input type="number" id="stickerX" value="50" style="width:60px;"><label>Y：</label><input type="number" id="stickerY" value="50" style="width:60px;"></div>
+        <p style="font-size:11px;color:var(--gray-light);margin-top:4px;">点击贴纸按钮添加到图片</p>
+      </div>
+    </div>
+
+    <div class="editor-canvas-wrap">
+      <canvas id="editorCanvas"></canvas>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:20px;">
+    <button class="btn btn-secondary" id="undoBtn">撤销</button>
+    <button class="btn btn-secondary" id="resetBtn">重置</button>
+    <button class="btn btn-primary" id="downloadBtn">下载图片</button>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">huzf.cn</div>
+    <p class="footer-copy">&copy; 2024 huzf.cn - 免费在线图片工具</p>
+  </div>
+</footer>
+
+<script src="../js/utils.js"></script>
+<script>
+(function() {
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+  const workArea = document.getElementById('workArea');
+  const editorCanvas = document.getElementById('editorCanvas');
+  const ctx = editorCanvas.getContext('2d');
+
+  let originalImg = null;
+  let history = [];
+  let currentTool = 'text';
+
+  fileInput.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); fileInput.value = ''; });
+  HuzfUtils.setupDragDrop(uploadArea, files => { if (files[0]) loadFile(files[0]); });
+
+  async function loadFile(file) {
+    originalImg = await HuzfUtils.fileToImage(file);
+    uploadArea.style.display = 'none';
+    workArea.style.display = 'block';
+    drawBase();
+    saveHistory();
+  }
+
+  function drawBase() {
+    const w = originalImg.naturalWidth || originalImg.width;
+    const h = originalImg.naturalHeight || originalImg.height;
+    editorCanvas.width = w;
+    editorCanvas.height = h;
+    ctx.drawImage(originalImg, 0, 0, w, h);
+  }
+
+  function saveHistory() {
+    const w = editorCanvas.width, h = editorCanvas.height;
+    const c = HuzfUtils.createCanvas(w, h);
+    c.getContext('2d').drawImage(editorCanvas, 0, 0);
+    history.push(c);
+    if (history.length > 20) history.shift();
+  }
+
+  // 工具切换
+  document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTool = btn.dataset.tool;
+      ['text','effects','border','sticker'].forEach(p => {
+        document.getElementById('panel-' + p).style.display = p === currentTool ? '' : 'none';
+      });
+    });
+  });
+
+  // 添加文字
+  document.getElementById('textSize').addEventListener('input', function() { document.getElementById('textSizeVal').textContent = this.value; });
+  document.getElementById('addTextBtn').addEventListener('click', () => {
+    const text = document.getElementById('textContent').value;
+    const size = parseInt(document.getElementById('textSize').value);
+    const color = document.getElementById('textColor').value;
+    const useStroke = document.getElementById('useStroke').checked;
+    const strokeClr = document.getElementById('strokeColor').value;
+    const x = parseInt(document.getElementById('textX').value) || 50;
+    const y = parseInt(document.getElementById('textY').value) || 50;
+
+    ctx.font = `bold ${size}px "PingFang SC", "Microsoft YaHei", Arial, sans-serif`;
+    ctx.fillStyle = color;
+    ctx.textBaseline = 'top';
+    if (useStroke) {
+      ctx.strokeStyle = strokeClr;
+      ctx.lineWidth = Math.max(2, size / 15);
+      ctx.strokeText(text, x, y);
+    }
+    ctx.fillText(text, x, y);
+    saveHistory();
+    HuzfUtils.toast('文字已添加', 'success');
+  });
+
+  // 滤镜效果
+  document.querySelectorAll('.effect-btn[data-effect]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.effect-btn[data-effect]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyEffect(btn.dataset.effect);
+    });
+  });
+
+  function applyEffect(effect) {
+    if (effect === 'none') { saveHistory(); return; }
+
+    const w = editorCanvas.width, h = editorCanvas.height;
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+      let r = data[i], g = data[i+1], b = data[i+2];
+      switch (effect) {
+        case 'grayscale': { const gray = r * 0.299 + g * 0.587 + b * 0.114; data[i] = data[i+1] = data[i+2] = gray; break; }
+        case 'sepia': { data[i] = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189); data[i+1] = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168); data[i+2] = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131); break; }
+        case 'invert': { data[i] = 255 - r; data[i+1] = 255 - g; data[i+2] = 255 - b; break; }
+        case 'bright': { data[i] = Math.min(255, r * 1.3); data[i+1] = Math.min(255, g * 1.3); data[i+2] = Math.min(255, b * 1.3); break; }
+        case 'dark': { data[i] = r * 0.7; data[i+1] = g * 0.7; data[i+2] = b * 0.7; break; }
+        case 'warm': { data[i] = Math.min(255, r * 1.1); data[i+1] = g; data[i+2] = b * 0.9; break; }
+        case 'cool': { data[i] = r * 0.9; data[i+1] = g; data[i+2] = Math.min(255, b * 1.1); break; }
+        case 'vintage': { data[i] = Math.min(255, r * 0.9 + 20); data[i+1] = Math.min(255, g * 0.85 + 10); data[i+2] = b * 0.7; break; }
+        case 'highcontrast': { data[i] = r > 128 ? Math.min(255, r * 1.4) : r * 0.6; data[i+1] = g > 128 ? Math.min(255, g * 1.4) : g * 0.6; data[i+2] = b > 128 ? Math.min(255, b * 1.4) : b * 0.6; break; }
+      }
+    }
+    ctx.putImageData(imageData, 0, 0);
+    saveHistory();
+    HuzfUtils.toast(`滤镜 "${effect}" 已应用`, 'success');
+  }
+
+  // 边框
+  document.getElementById('borderWidth').addEventListener('input', function() { document.getElementById('borderWidthVal').textContent = this.value; });
+  document.getElementById('borderRadius').addEventListener('input', function() { document.getElementById('borderRadiusVal').textContent = this.value; });
+  document.getElementById('addBorderBtn').addEventListener('click', () => {
+    const bw = parseInt(document.getElementById('borderWidth').value);
+    const bc = document.getElementById('borderColor').value;
+    const br = parseInt(document.getElementById('borderRadius').value);
+    const w = editorCanvas.width, h = editorCanvas.height;
+
+    // 创建新 canvas 包含边框
+    const newCanvas = HuzfUtils.createCanvas(w, h);
+    const nctx = newCanvas.getContext('2d');
+
+    // 圆角裁剪 (兼容写法)
+    if (br > 0) {
+      nctx.beginPath();
+      const r = Math.min(br, w / 2, h / 2);
+      nctx.moveTo(r, 0);
+      nctx.lineTo(w - r, 0);
+      nctx.arcTo(w, 0, w, r, r);
+      nctx.lineTo(w, h - r);
+      nctx.arcTo(w, h, w - r, h, r);
+      nctx.lineTo(r, h);
+      nctx.arcTo(0, h, 0, h - r, r);
+      nctx.lineTo(0, r);
+      nctx.arcTo(0, 0, r, 0, r);
+      nctx.closePath();
+      nctx.clip();
+    }
+
+    // 绘制边框
+    nctx.fillStyle = bc;
+    nctx.fillRect(0, 0, w, h);
+
+    // 绘制原图（缩小以显示边框）
+    nctx.drawImage(editorCanvas, bw, bw, w - bw * 2, h - bw * 2);
+
+    editorCanvas.width = w;
+    editorCanvas.height = h;
+    ctx.drawImage(newCanvas, 0, 0);
+    saveHistory();
+    HuzfUtils.toast('边框已添加', 'success');
+  });
+
+  // 贴纸
+  document.getElementById('stickerSize').addEventListener('input', function() { document.getElementById('stickerSizeVal').textContent = this.value; });
+  document.querySelectorAll('.sticker-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sticker = btn.dataset.s;
+      const size = parseInt(document.getElementById('stickerSize').value);
+      const x = parseInt(document.getElementById('stickerX').value) || 50;
+      const y = parseInt(document.getElementById('stickerY').value) || 50;
+      ctx.font = `${size}px serif`;
+      ctx.textBaseline = 'top';
+      ctx.fillText(sticker, x, y);
+      saveHistory();
+      HuzfUtils.toast('贴纸已添加', 'success');
+    });
+  });
+
+  // 撤销
+  document.getElementById('undoBtn').addEventListener('click', () => {
+    if (history.length > 1) {
+      history.pop();
+      const prev = history[history.length - 1];
+      editorCanvas.width = prev.width;
+      editorCanvas.height = prev.height;
+      ctx.drawImage(prev, 0, 0);
+      HuzfUtils.toast('已撤销', 'info');
+    }
+  });
+
+  // 重置
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    history = [];
+    drawBase();
+    saveHistory();
+    HuzfUtils.toast('已重置', 'info');
+  });
+
+  // 下载
+  document.getElementById('downloadBtn').addEventListener('click', async () => {
+    const blob = await HuzfUtils.canvasToBlob(editorCanvas, 'image/png');
+    HuzfUtils.downloadBlob(blob, 'edited_image.png');
+  });
+})();
+</script>
+</body>
+</html>

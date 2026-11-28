@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>压缩图片 - huzf.cn</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="../index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="../index.html">首页</a>
+      <div class="nav-dropdown">
+        <a href="#" class="active">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="compress.html" class="active">压缩图片</a>
+          <a href="resize.html">调整尺寸</a>
+          <a href="crop.html">裁剪图片</a>
+          <a href="convert.html">格式转换</a>
+          <a href="rotate.html">旋转图片</a>
+          <a href="editor.html">照片编辑器</a>
+          <a href="enhance.html">提升图片质量</a>
+          <a href="bgremove.html">去除背景</a>
+          <a href="watermark.html">图片加水印</a>
+          <a href="meme.html">搞笑创意图片</a>
+          <a href="blur.html">模糊面部</a>
+          <a href="html2img.html">HTML转图片</a>
+        </div>
+      </div>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>压缩图片</h1>
+  <p>减小 JPG、PNG、SVG、GIF 文件大小，同时保持最佳质量</p>
+</section>
+
+<div class="upload-section">
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-icon">📦</div>
+    <h3>将图片拖放到这里</h3>
+    <p>或者点击选择文件</p>
+    <div class="formats">支持 JPG、PNG、SVG、GIF、WebP 格式</div>
+    <span class="upload-btn">选择图片</span>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </div>
+</div>
+
+<div class="page-content" id="workArea" style="display:none;">
+
+  <!-- 压缩设置 -->
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <label>压缩质量：</label>
+      <input type="range" id="quality" min="10" max="100" value="75" style="width:160px;">
+      <span id="qualityLabel">75%</span>
+    </div>
+    <div class="toolbar-group">
+      <label>最大宽度：</label>
+      <input type="number" id="maxWidth" value="1920" min="100" max="8000">
+      <span>px</span>
+    </div>
+    <div class="toolbar-group">
+      <label>输出格式：</label>
+      <select id="outputFormat">
+        <option value="image/jpeg">JPG</option>
+        <option value="image/png">PNG</option>
+        <option value="image/webp">WebP</option>
+      </select>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn btn-primary" id="compressBtn">开始压缩</button>
+      <button class="btn btn-success" id="downloadAllBtn" style="display:none;">下载全部</button>
+    </div>
+  </div>
+
+  <!-- 文件列表 -->
+  <div id="fileList" class="file-list"></div>
+
+  <!-- 统计 -->
+  <div id="statsArea" style="display:none;">
+    <div class="stats-bar" id="statsBar"></div>
+  </div>
+
+  <!-- 进度 -->
+  <div id="progressArea" style="display:none;">
+    <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+    <p style="text-align:center;font-size:13px;color:var(--gray);" id="progressText">处理中...</p>
+  </div>
+
+  <!-- 结果列表 -->
+  <div id="resultList" class="file-list"></div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">huzf.cn</div>
+    <p class="footer-copy">&copy; 2024 huzf.cn - 免费在线图片工具</p>
+  </div>
+</footer>
+
+<script src="../js/utils.js"></script>
+<script>
+(function() {
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+  const workArea = document.getElementById('workArea');
+  const fileList = document.getElementById('fileList');
+  const qualitySlider = document.getElementById('quality');
+  const qualityLabel = document.getElementById('qualityLabel');
+  const compressBtn = document.getElementById('compressBtn');
+  const downloadAllBtn = document.getElementById('downloadAllBtn');
+  const progressArea = document.getElementById('progressArea');
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const statsArea = document.getElementById('statsArea');
+  const statsBar = document.getElementById('statsBar');
+  const resultList = document.getElementById('resultList');
+
+  let files = [];
+  let results = [];
+
+  qualitySlider.addEventListener('input', () => {
+    qualityLabel.textContent = qualitySlider.value + '%';
+  });
+
+  // 上传
+  fileInput.addEventListener('change', e => {
+    addFiles(Array.from(e.target.files));
+    fileInput.value = '';
+  });
+
+  HuzfUtils.setupDragDrop(uploadArea, addFiles);
+
+  function addFiles(newFiles) {
+    files = files.concat(newFiles.filter(f => f.type.startsWith('image/')));
+    renderFileList();
+    uploadArea.style.display = 'none';
+    workArea.style.display = 'block';
+  }
+
+  function renderFileList() {
+    fileList.innerHTML = '';
+    files.forEach((file, i) => {
+      const item = document.createElement('div');
+      item.className = 'file-item';
+      item.innerHTML = `
+        <img class="thumb" src="" alt="">
+        <div class="info">
+          <div class="name">${file.name}</div>
+          <div class="meta">${HuzfUtils.formatSize(file.size)} · ${file.type}</div>
+        </div>
+        <div class="actions">
+          <button class="remove-btn" data-i="${i}">✕</button>
+        </div>`;
+      fileList.appendChild(item);
+      // 缩略图
+      HuzfUtils.readFile(file).then(url => {
+        item.querySelector('.thumb').src = url;
+      });
+    });
+    fileList.querySelectorAll('.remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        files.splice(parseInt(btn.dataset.i), 1);
+        renderFileList();
+        if (files.length === 0) {
+          workArea.style.display = 'none';
+          uploadArea.style.display = '';
+        }
+      });
+    });
+  }
+
+  // 压缩
+  compressBtn.addEventListener('click', async () => {
+    if (files.length === 0) return;
+    results = [];
+    resultList.innerHTML = '';
+    progressArea.style.display = 'block';
+    statsArea.style.display = 'none';
+    downloadAllBtn.style.display = 'none';
+    compressBtn.disabled = true;
+
+    const quality = parseInt(qualitySlider.value) / 100;
+    const maxW = parseInt(document.getElementById('maxWidth').value) || 1920;
+    const format = document.getElementById('outputFormat').value;
+    let totalOriginal = 0, totalCompressed = 0;
+
+    for (let i = 0; i < files.length; i++) {
+      progressFill.style.width = ((i + 1) / files.length * 100) + '%';
+      progressText.textContent = `正在压缩 ${i + 1}/${files.length}：${files[i].name}`;
+
+      try {
+        const result = await HuzfUtils.compress(files[i], { quality, maxWidth: maxW, format });
+        totalOriginal += files[i].size;
+        totalCompressed += result.compressedSize;
+        const ext = format === 'image/jpeg' ? 'jpg' : format === 'image/webp' ? 'webp' : 'png';
+        results.push({
+          blob: result.blob,
+          filename: HuzfUtils.outputName(files[i].name, '_compressed', ext)
+        });
+
+        // 显示结果
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        const ratio = ((1 - result.compressedSize / files[i].size) * 100).toFixed(1);
+        item.innerHTML = `
+          <img class="thumb" src="${URL.createObjectURL(result.blob)}" alt="">
+          <div class="info">
+            <div class="name">${files[i].name}</div>
+            <div class="meta">${HuzfUtils.formatSize(files[i].size)} → ${HuzfUtils.formatSize(result.compressedSize)} <strong style="color:#22c55e">↓${ratio}%</strong></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary btn-dl" data-idx="${results.length - 1}">下载</button>
+          </div>`;
+        resultList.appendChild(item);
+      } catch (err) {
+        console.error(err);
+        HuzfUtils.toast(`压缩失败：${files[i].name}`, 'error');
+      }
+    }
+
+    progressArea.style.display = 'none';
+    compressBtn.disabled = false;
+
+    // 统计
+    if (results.length > 0) {
+      const totalRatio = ((1 - totalCompressed / totalOriginal) * 100).toFixed(1);
+      statsBar.innerHTML = `
+        <div class="stat-card"><div class="label">原始大小</div><div class="value">${HuzfUtils.formatSize(totalOriginal)}</div></div>
+        <div class="stat-card"><div class="label">压缩后大小</div><div class="value green">${HuzfUtils.formatSize(totalCompressed)}</div></div>
+        <div class="stat-card"><div class="label">节省</div><div class="value green">${totalRatio}%</div></div>
+        <div class="stat-card"><div class="label">文件数</div><div class="value">${results.length}</div></div>`;
+      statsArea.style.display = 'block';
+      downloadAllBtn.style.display = 'inline-flex';
+    }
+
+    // 下载按钮
+    resultList.querySelectorAll('.btn-dl').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const r = results[parseInt(btn.dataset.idx)];
+        HuzfUtils.downloadBlob(r.blob, r.filename);
+      });
+    });
+
+    HuzfUtils.toast('压缩完成！', 'success');
+  });
+
+  // 下载全部
+  downloadAllBtn.addEventListener('click', () => {
+    results.forEach((r, i) => {
+      setTimeout(() => HuzfUtils.downloadBlob(r.blob, r.filename), i * 300);
+    });
+  });
+})();
+</script>
+</body>
+</html>

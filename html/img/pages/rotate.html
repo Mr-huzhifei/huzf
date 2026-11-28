@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>旋转图片 - huzf.cn</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="../index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="../index.html">首页</a>
+      <div class="nav-dropdown">
+        <a href="#" class="active">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="compress.html">压缩图片</a>
+          <a href="resize.html">调整尺寸</a>
+          <a href="crop.html">裁剪图片</a>
+          <a href="convert.html">格式转换</a>
+          <a href="rotate.html" class="active">旋转图片</a>
+          <a href="editor.html">照片编辑器</a>
+          <a href="enhance.html">提升图片质量</a>
+          <a href="bgremove.html">去除背景</a>
+          <a href="watermark.html">图片加水印</a>
+          <a href="meme.html">搞笑创意图片</a>
+          <a href="blur.html">模糊面部</a>
+          <a href="html2img.html">HTML转图片</a>
+        </div>
+      </div>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>旋转图片</h1>
+  <p>旋转或翻转您的图片</p>
+</section>
+
+<div class="upload-section">
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-icon">🔄</div>
+    <h3>将图片拖放到这里</h3>
+    <p>或者点击选择文件</p>
+    <div class="formats">支持 JPG、PNG、GIF、WebP 格式</div>
+    <span class="upload-btn">选择图片</span>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </div>
+</div>
+
+<div class="page-content" id="workArea" style="display:none;">
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <button class="btn btn-secondary" id="rotLeft90">↺ 左转90°</button>
+      <button class="btn btn-secondary" id="rotRight90">↻ 右转90°</button>
+      <button class="btn btn-secondary" id="rot180">180°</button>
+      <button class="btn btn-secondary" id="flipH">左右翻转</button>
+      <button class="btn btn-secondary" id="flipV">上下翻转</button>
+    </div>
+    <div class="toolbar-group">
+      <label>自定义角度：</label>
+      <input type="number" id="customAngle" value="45" min="-360" max="360" style="width:80px;">
+      <button class="btn btn-primary" id="rotCustom">旋转</button>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn btn-success" id="downloadAllBtn" style="display:none;">下载全部</button>
+    </div>
+  </div>
+
+  <div class="preview-area">
+    <div class="preview-header">
+      <h3>预览</h3>
+      <span id="sizeInfo"></span>
+    </div>
+    <div class="preview-body">
+      <canvas id="previewCanvas"></canvas>
+    </div>
+  </div>
+
+  <div id="fileList" class="file-list"></div>
+  <div id="progressArea" style="display:none;">
+    <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+    <p style="text-align:center;font-size:13px;color:var(--gray);" id="progressText">处理中...</p>
+  </div>
+  <div id="resultList" class="file-list"></div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">huzf.cn</div>
+    <p class="footer-copy">&copy; 2024 huzf.cn - 免费在线图片工具</p>
+  </div>
+</footer>
+
+<script src="../js/utils.js"></script>
+<script>
+(function() {
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+  const workArea = document.getElementById('workArea');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const fileList = document.getElementById('fileList');
+  const progressArea = document.getElementById('progressArea');
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const resultList = document.getElementById('resultList');
+  const downloadAllBtn = document.getElementById('downloadAllBtn');
+
+  let files = [];
+  let currentImg = null;
+  let currentAngle = 0;
+  let flipH = false, flipV = false;
+  let results = [];
+
+  fileInput.addEventListener('change', e => { addFiles(Array.from(e.target.files)); fileInput.value = ''; });
+  HuzfUtils.setupDragDrop(uploadArea, addFiles);
+
+  function addFiles(newFiles) {
+    files = files.concat(newFiles.filter(f => f.type.startsWith('image/')));
+    renderFileList();
+    uploadArea.style.display = 'none';
+    workArea.style.display = 'block';
+    if (!currentImg && files.length > 0) {
+      HuzfUtils.fileToImage(files[0]).then(img => { currentImg = img; currentAngle = 0; flipH = false; flipV = false; drawPreview(); });
+    }
+  }
+
+  function renderFileList() {
+    fileList.innerHTML = '';
+    files.forEach((file, i) => {
+      const item = document.createElement('div');
+      item.className = 'file-item';
+      item.innerHTML = `<img class="thumb" src="" alt=""><div class="info"><div class="name">${file.name}</div><div class="meta">${HuzfUtils.formatSize(file.size)}</div></div><div class="actions"><button class="remove-btn" data-i="${i}">✕</button></div>`;
+      fileList.appendChild(item);
+      HuzfUtils.readFile(file).then(url => { item.querySelector('.thumb').src = url; });
+    });
+    fileList.querySelectorAll('.remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => { files.splice(parseInt(btn.dataset.i), 1); renderFileList(); if (files.length === 0) { workArea.style.display = 'none'; uploadArea.style.display = ''; } });
+    });
+  }
+
+  function drawPreview() {
+    if (!currentImg) return;
+    const img = currentImg;
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    let cw, ch;
+    if (currentAngle === 90 || currentAngle === 270) { cw = h; ch = w; } else { cw = w; ch = h; }
+    const canvas = HuzfUtils.createCanvas(cw, ch);
+    const ctx = canvas.getContext('2d');
+    ctx.translate(cw / 2, ch / 2);
+    if (flipH) ctx.scale(-1, 1);
+    if (flipV) ctx.scale(1, -1);
+    ctx.rotate((currentAngle * Math.PI) / 180);
+    ctx.drawImage(img, -w / 2, -h / 2);
+
+    // 显示
+    const scale = Math.min(1, 800 / cw, 500 / ch);
+    previewCanvas.width = cw;
+    previewCanvas.height = ch;
+    previewCanvas.style.width = Math.round(cw * scale) + 'px';
+    previewCanvas.style.height = Math.round(ch * scale) + 'px';
+    previewCanvas.getContext('2d').drawImage(canvas, 0, 0);
+    sizeInfo.textContent = `${cw} × ${ch} px`;
+  }
+
+  document.getElementById('rotLeft90').addEventListener('click', () => { currentAngle = (currentAngle + 270) % 360; drawPreview(); });
+  document.getElementById('rotRight90').addEventListener('click', () => { currentAngle = (currentAngle + 90) % 360; drawPreview(); });
+  document.getElementById('rot180').addEventListener('click', () => { currentAngle = (currentAngle + 180) % 360; drawPreview(); });
+  document.getElementById('flipH').addEventListener('click', () => { flipH = !flipH; drawPreview(); });
+  document.getElementById('flipV').addEventListener('click', () => { flipV = !flipV; drawPreview(); });
+
+  document.getElementById('rotCustom').addEventListener('click', () => {
+    currentAngle = (parseInt(document.getElementById('customAngle').value) || 0) % 360;
+    if (currentAngle < 0) currentAngle += 360;
+    drawPreview();
+  });
+
+  // 批量应用并下载
+  async function processAll() {
+    if (files.length === 0) return;
+    results = [];
+    resultList.innerHTML = '';
+    progressArea.style.display = 'block';
+    downloadAllBtn.style.display = 'none';
+
+    for (let i = 0; i < files.length; i++) {
+      progressFill.style.width = ((i + 1) / files.length * 100) + '%';
+      progressText.textContent = `处理中 ${i + 1}/${files.length}`;
+      try {
+        const img = await HuzfUtils.fileToImage(files[i]);
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        let cw, ch;
+        if (currentAngle === 90 || currentAngle === 270) { cw = h; ch = w; } else { cw = w; ch = h; }
+        const canvas = HuzfUtils.createCanvas(cw, ch);
+        const ctx = canvas.getContext('2d');
+        ctx.translate(cw / 2, ch / 2);
+        if (flipH) ctx.scale(-1, 1);
+        if (flipV) ctx.scale(1, -1);
+        ctx.rotate((currentAngle * Math.PI) / 180);
+        ctx.drawImage(img, -w / 2, -h / 2);
+        const blob = await HuzfUtils.canvasToBlob(canvas, 'image/png');
+        results.push({ blob, filename: HuzfUtils.outputName(files[i].name, '_rotated', 'png') });
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        item.innerHTML = `<img class="thumb" src="${URL.createObjectURL(blob)}" alt=""><div class="info"><div class="name">${files[i].name}</div><div class="meta">${cw}×${ch}</div></div><div class="actions"><button class="btn btn-primary btn-dl" data-idx="${results.length-1}">下载</button></div>`;
+        resultList.appendChild(item);
+      } catch (err) { HuzfUtils.toast(`处理失败：${files[i].name}`, 'error'); }
+    }
+    progressArea.style.display = 'none';
+    if (results.length > 0) downloadAllBtn.style.display = 'inline-flex';
+    resultList.querySelectorAll('.btn-dl').forEach(btn => {
+      btn.addEventListener('click', () => { const r = results[parseInt(btn.dataset.idx)]; HuzfUtils.downloadBlob(r.blob, r.filename); });
+    });
+    HuzfUtils.toast('处理完成！', 'success');
+  }
+
+  // 点击预览区域的下载按钮触发批量处理
+  downloadAllBtn.addEventListener('click', () => { results.forEach((r, i) => { setTimeout(() => HuzfUtils.downloadBlob(r.blob, r.filename), i * 300); }); });
+
+  // 添加旋转按钮触发批量处理
+  ['rotLeft90','rotRight90','rot180','flipH','flipV','rotCustom'].forEach(id => {
+    document.getElementById(id).addEventListener('click', () => { setTimeout(processAll, 100); });
+  });
+})();
+</script>
+</body>
+</html>

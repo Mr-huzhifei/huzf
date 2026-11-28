@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搞笑创意图片 - huzf.cn</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="../index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="../index.html">首页</a>
+      <div class="nav-dropdown">
+        <a href="#" class="active">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="compress.html">压缩图片</a>
+          <a href="resize.html">调整尺寸</a>
+          <a href="crop.html">裁剪图片</a>
+          <a href="convert.html">格式转换</a>
+          <a href="rotate.html">旋转图片</a>
+          <a href="editor.html">照片编辑器</a>
+          <a href="enhance.html">提升图片质量</a>
+          <a href="bgremove.html">去除背景</a>
+          <a href="watermark.html">图片加水印</a>
+          <a href="meme.html" class="active">搞笑创意图片</a>
+          <a href="blur.html">模糊面部</a>
+          <a href="html2img.html">HTML转图片</a>
+        </div>
+      </div>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>搞笑创意图片生成器</h1>
+  <p>上传图片，添加搞笑文字，制作有趣的表情包</p>
+</section>
+
+<div class="upload-section">
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-icon">😂</div>
+    <h3>将图片拖放到这里</h3>
+    <p>或者点击选择文件</p>
+    <div class="formats">支持 JPG、PNG、GIF、WebP 格式</div>
+    <span class="upload-btn">选择图片</span>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+</div>
+
+<div class="page-content" id="workArea" style="display:none;">
+  <div class="toolbar" style="flex-wrap:wrap;">
+    <div class="toolbar-group">
+      <label>顶部文字：</label>
+      <input type="text" id="topText" placeholder="输入顶部文字" style="width:220px;">
+    </div>
+    <div class="toolbar-group">
+      <label>底部文字：</label>
+      <input type="text" id="bottomText" placeholder="输入底部文字" style="width:220px;">
+    </div>
+    <div class="toolbar-group">
+      <label>字号：</label>
+      <input type="range" id="fontSize" min="20" max="80" value="40" style="width:100px;">
+      <span id="fontSizeVal">40</span>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn btn-primary" id="generateBtn">生成表情包</button>
+      <button class="btn btn-success" id="downloadBtn" style="display:none;">下载图片</button>
+    </div>
+  </div>
+
+  <div class="preview-area">
+    <div class="preview-header">
+      <h3>预览</h3>
+    </div>
+    <div class="preview-body">
+      <canvas id="memeCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- 快捷模板 -->
+  <div style="margin-top:16px;text-align:center;">
+    <p style="font-size:13px;color:var(--gray);margin-bottom:8px;">快捷模板：</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+      <button class="btn btn-secondary tpl-btn" data-top="当你的代码" data-bottom="终于跑起来了">当代码跑起来</button>
+      <button class="btn btn-secondary tpl-btn" data-top="没有BUG" data-bottom="只有特性">只有特性</button>
+      <button class="btn btn-secondary tpl-btn" data-top="我不要你觉得" data-bottom="我要我觉得">我要我觉得</button>
+      <button class="btn btn-secondary tpl-btn" data-top="你说得对" data-bottom="但是...">你说得对</button>
+      <button class="btn btn-secondary tpl-btn" data-top="我没事" data-bottom="（有事）">我没事</button>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">huzf.cn</div>
+    <p class="footer-copy">&copy; 2024 huzf.cn - 免费在线图片工具</p>
+  </div>
+</footer>
+
+<script src="../js/utils.js"></script>
+<script>
+(function() {
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+  const workArea = document.getElementById('workArea');
+  const memeCanvas = document.getElementById('memeCanvas');
+  const topText = document.getElementById('topText');
+  const bottomText = document.getElementById('bottomText');
+  const fontSize = document.getElementById('fontSize');
+  const fontSizeVal = document.getElementById('fontSizeVal');
+  const generateBtn = document.getElementById('generateBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  let originalImg = null;
+  let resultBlob = null;
+
+  fontSize.addEventListener('input', () => { fontSizeVal.textContent = fontSize.value; });
+
+  fileInput.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); fileInput.value = ''; });
+  HuzfUtils.setupDragDrop(uploadArea, files => { if (files[0]) loadFile(files[0]); });
+
+  async function loadFile(file) {
+    originalImg = await HuzfUtils.fileToImage(file);
+    uploadArea.style.display = 'none';
+    workArea.style.display = 'block';
+    // 显示原图
+    const w = originalImg.naturalWidth || originalImg.width;
+    const h = originalImg.naturalHeight || originalImg.height;
+    const scale = Math.min(1, 700 / w, 500 / h);
+    memeCanvas.width = w;
+    memeCanvas.height = h;
+    memeCanvas.style.width = Math.round(w * scale) + 'px';
+    memeCanvas.style.height = Math.round(h * scale) + 'px';
+    memeCanvas.getContext('2d').drawImage(originalImg, 0, 0);
+  }
+
+  // 快捷模板
+  document.querySelectorAll('.tpl-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      topText.value = btn.dataset.top;
+      bottomText.value = btn.dataset.bottom;
+      generateMeme();
+    });
+  });
+
+  generateBtn.addEventListener('click', generateMeme);
+
+  async function generateMeme() {
+    if (!originalImg) return;
+    const result = await HuzfUtils.generateMeme(originalImg, topText.value, bottomText.value, {
+      fontSize: parseInt(fontSize.value)
+    });
+    resultBlob = result.blob;
+
+    const w = result.canvas.width, h = result.canvas.height;
+    const scale = Math.min(1, 700 / w, 500 / h);
+    memeCanvas.width = w;
+    memeCanvas.height = h;
+    memeCanvas.style.width = Math.round(w * scale) + 'px';
+    memeCanvas.style.height = Math.round(h * scale) + 'px';
+    memeCanvas.getContext('2d').drawImage(result.canvas, 0, 0);
+    downloadBtn.style.display = 'inline-flex';
+    HuzfUtils.toast('表情包已生成！', 'success');
+  }
+
+  downloadBtn.addEventListener('click', () => {
+    if (resultBlob) HuzfUtils.downloadBlob(resultBlob, 'meme_image.png');
+  });
+})();
+</script>
+</body>
+</html>

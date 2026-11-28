@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模糊面部 - huzf.cn</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    .blur-canvas-wrap { position: relative; display: inline-block; cursor: crosshair; }
+    .blur-rect { position: absolute; border: 2px dashed #2563eb; background: rgba(37,99,235,0.15); pointer-events: none; }
+    .blur-rect .remove-blur { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; background: #2563eb; color: white; border-radius: 50%; font-size: 11px; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="../index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="../index.html">首页</a>
+      <div class="nav-dropdown">
+        <a href="#" class="active">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="compress.html">压缩图片</a>
+          <a href="resize.html">调整尺寸</a>
+          <a href="crop.html">裁剪图片</a>
+          <a href="convert.html">格式转换</a>
+          <a href="rotate.html">旋转图片</a>
+          <a href="editor.html">照片编辑器</a>
+          <a href="enhance.html">提升图片质量</a>
+          <a href="bgremove.html">去除背景</a>
+          <a href="watermark.html">图片加水印</a>
+          <a href="meme.html">搞笑创意图片</a>
+          <a href="blur.html" class="active">模糊面部</a>
+          <a href="html2img.html">HTML转图片</a>
+        </div>
+      </div>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>模糊面部 / 隐私信息</h1>
+  <p>框选区域进行模糊处理，保护隐私</p>
+</section>
+
+<div class="upload-section">
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-icon">🔒</div>
+    <h3>将图片拖放到这里</h3>
+    <p>或者点击选择文件</p>
+    <div class="formats">支持 JPG、PNG、WebP 格式</div>
+    <span class="upload-btn">选择图片</span>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+</div>
+
+<div class="page-content" id="workArea" style="display:none;">
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <label>模糊强度：</label>
+      <input type="range" id="blurStrength" min="5" max="50" value="20" style="width:120px;">
+      <span id="blurStrengthLabel">20px</span>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn btn-secondary" id="clearAllBtn">清除全部</button>
+      <button class="btn btn-primary" id="applyBtn">应用模糊</button>
+      <button class="btn btn-success" id="downloadBtn" style="display:none;">下载图片</button>
+    </div>
+  </div>
+
+  <div class="preview-area">
+    <div class="preview-header">
+      <h3>在图片上拖拽鼠标框选要模糊的区域</h3>
+      <span id="regionCount">已选区域：0</span>
+    </div>
+    <div class="preview-body" style="overflow:auto;">
+      <div class="blur-canvas-wrap" id="canvasWrap">
+        <canvas id="blurCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">huzf.cn</div>
+    <p class="footer-copy">&copy; 2024 huzf.cn - 免费在线图片工具</p>
+  </div>
+</footer>
+
+<script src="../js/utils.js"></script>
+<script>
+(function() {
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+  const workArea = document.getElementById('workArea');
+  const blurCanvas = document.getElementById('blurCanvas');
+  const canvasWrap = document.getElementById('canvasWrap');
+  const blurStrength = document.getElementById('blurStrength');
+  const blurStrengthLabel = document.getElementById('blurStrengthLabel');
+  const applyBtn = document.getElementById('applyBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const clearAllBtn = document.getElementById('clearAllBtn');
+  const regionCount = document.getElementById('regionCount');
+
+  let originalImg = null;
+  let regions = []; // {x, y, w, h} in display coordinates
+  let displayScale = 1;
+  let isDrawing = false;
+  let drawStart = { x: 0, y: 0 };
+  let currentRect = null;
+  let resultBlob = null;
+
+  blurStrength.addEventListener('input', () => { blurStrengthLabel.textContent = blurStrength.value + 'px'; });
+
+  fileInput.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); fileInput.value = ''; });
+  HuzfUtils.setupDragDrop(uploadArea, files => { if (files[0]) loadFile(files[0]); });
+
+  async function loadFile(file) {
+    originalImg = await HuzfUtils.fileToImage(file);
+    uploadArea.style.display = 'none';
+    workArea.style.display = 'block';
+    regions = [];
+    drawImage();
+  }
+
+  function drawImage() {
+    const w = originalImg.naturalWidth || originalImg.width;
+    const h = originalImg.naturalHeight || originalImg.height;
+    const maxW = Math.min(800, window.innerWidth - 80);
+    displayScale = Math.min(1, maxW / w, 500 / h);
+    blurCanvas.width = Math.round(w * displayScale);
+    blurCanvas.height = Math.round(h * displayScale);
+    blurCanvas.getContext('2d').drawImage(originalImg, 0, 0, blurCanvas.width, blurCanvas.height);
+    updateRegionCount();
+  }
+
+  function updateRegionCount() {
+    regionCount.textContent = `已选区域：${regions.length}`;
+  }
+
+  // 框选
+  canvasWrap.addEventListener('mousedown', e => {
+    if (e.target.classList.contains('remove-blur')) return;
+    const rect = blurCanvas.getBoundingClientRect();
+    drawStart = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    isDrawing = true;
+    // 创建临时矩形
+    currentRect = document.createElement('div');
+    currentRect.className = 'blur-rect';
+    currentRect.style.left = drawStart.x + 'px';
+    currentRect.style.top = drawStart.y + 'px';
+    currentRect.style.width = '0px';
+    currentRect.style.height = '0px';
+    canvasWrap.appendChild(currentRect);
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!isDrawing || !currentRect) return;
+    const rect = blurCanvas.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    const x = Math.min(drawStart.x, cx);
+    const y = Math.min(drawStart.y, cy);
+    const w = Math.abs(cx - drawStart.x);
+    const h = Math.abs(cy - drawStart.y);
+    currentRect.style.left = x + 'px';
+    currentRect.style.top = y + 'px';
+    currentRect.style.width = w + 'px';
+    currentRect.style.height = h + 'px';
+  });
+
+  document.addEventListener('mouseup', e => {
+    if (!isDrawing || !currentRect) return;
+    isDrawing = false;
+    const w = parseInt(currentRect.style.width);
+    const h = parseInt(currentRect.style.height);
+    if (w < 10 || h < 10) {
+      currentRect.remove();
+      currentRect = null;
+      return;
+    }
+    const region = {
+      x: parseInt(currentRect.style.left),
+      y: parseInt(currentRect.style.top),
+      w, h
+    };
+    const idx = regions.length;
+    regions.push(region);
+
+    // 添加删除按钮
+    const removeBtn = document.createElement('div');
+    removeBtn.className = 'remove-blur';
+    removeBtn.textContent = '✕';
+    removeBtn.addEventListener('click', () => {
+      regions.splice(idx, 1);
+      refreshRects();
+    });
+    currentRect.appendChild(removeBtn);
+    currentRect = null;
+    updateRegionCount();
+  });
+
+  function refreshRects() {
+    // 移除所有 blur-rect
+    canvasWrap.querySelectorAll('.blur-rect').forEach(el => el.remove());
+    // 重新绘制
+    regions.forEach((r, idx) => {
+      const div = document.createElement('div');
+      div.className = 'blur-rect';
+      div.style.left = r.x + 'px';
+      div.style.top = r.y + 'px';
+      div.style.width = r.w + 'px';
+      div.style.height = r.h + 'px';
+      const removeBtn = document.createElement('div');
+      removeBtn.className = 'remove-blur';
+      removeBtn.textContent = '✕';
+      removeBtn.addEventListener('click', () => { regions.splice(idx, 1); refreshRects(); });
+      div.appendChild(removeBtn);
+      canvasWrap.appendChild(div);
+    });
+    updateRegionCount();
+  }
+
+  clearAllBtn.addEventListener('click', () => {
+    regions = [];
+    canvasWrap.querySelectorAll('.blur-rect').forEach(el => el.remove());
+    drawImage();
+    downloadBtn.style.display = 'none';
+  });
+
+  applyBtn.addEventListener('click', async () => {
+    if (!originalImg || regions.length === 0) { HuzfUtils.toast('请先框选要模糊的区域', 'error'); return; }
+    applyBtn.disabled = true;
+    applyBtn.textContent = '处理中...';
+
+    const strength = parseInt(blurStrength.value);
+    const w = originalImg.naturalWidth || originalImg.width;
+    const h = originalImg.naturalHeight || originalImg.height;
+
+    // 转换为实际坐标
+    const realRegions = regions.map(r => ({
+      x: Math.round(r.x / displayScale),
+      y: Math.round(r.y / displayScale),
+      w: Math.round(r.w / displayScale),
+      h: Math.round(r.h / displayScale),
+      radius: strength
+    }));
+
+    const result = await HuzfUtils.blurRegion(originalImg, realRegions);
+    resultBlob = result.blob;
+
+    // 更新预览
+    canvasWrap.querySelectorAll('.blur-rect').forEach(el => el.remove());
+    regions = [];
+    blurCanvas.getContext('2d').drawImage(result.canvas, 0, 0, blurCanvas.width, blurCanvas.height);
+    downloadBtn.style.display = 'inline-flex';
+    applyBtn.disabled = false;
+    applyBtn.textContent = '应用模糊';
+    HuzfUtils.toast('模糊处理完成！', 'success');
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (resultBlob) HuzfUtils.downloadBlob(resultBlob, 'blurred_image.png');
+  });
+})();
+</script>
+</body>
+</html>
