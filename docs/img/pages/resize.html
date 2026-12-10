@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>调整图片尺寸 - huzf.cn</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="../index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="../index.html">首页</a>
+      <div class="nav-dropdown">
+        <a href="#" class="active">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="compress.html">压缩图片</a>
+          <a href="resize.html" class="active">调整尺寸</a>
+          <a href="crop.html">裁剪图片</a>
+          <a href="convert.html">格式转换</a>
+          <a href="rotate.html">旋转图片</a>
+          <a href="editor.html">照片编辑器</a>
+          <a href="enhance.html">提升图片质量</a>
+          <a href="bgremove.html">去除背景</a>
+          <a href="watermark.html">图片加水印</a>
+          <a href="meme.html">搞笑创意图片</a>
+          <a href="blur.html">模糊面部</a>
+          <a href="html2img.html">HTML转图片</a>
+        </div>
+      </div>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>调整图片尺寸</h1>
+  <p>按像素或百分比批量调整图片大小</p>
+</section>
+
+<div class="upload-section">
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-icon">📐</div>
+    <h3>将图片拖放到这里</h3>
+    <p>或者点击选择文件</p>
+    <div class="formats">支持 JPG、PNG、GIF、WebP 格式</div>
+    <span class="upload-btn">选择图片</span>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </div>
+</div>
+
+<div class="page-content" id="workArea" style="display:none;">
+  <!-- 预览 -->
+  <div class="preview-area" id="previewArea" style="display:none;">
+    <div class="preview-header">
+      <h3>预览</h3>
+      <span id="origSize"></span>
+    </div>
+    <div class="preview-body">
+      <canvas id="previewCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <label>模式：</label>
+      <select id="resizeMode">
+        <option value="pixel">按像素</option>
+        <option value="percent">按百分比</option>
+      </select>
+    </div>
+    <div class="toolbar-group">
+      <label>宽度：</label>
+      <input type="number" id="newWidth" placeholder="宽度" min="1" max="10000">
+      <span id="widthUnit">px</span>
+    </div>
+    <div class="toolbar-group">
+      <label>高度：</label>
+      <input type="number" id="newHeight" placeholder="高度" min="1" max="10000">
+      <span id="heightUnit">px</span>
+    </div>
+    <div class="toolbar-group">
+      <label>
+        <input type="checkbox" id="keepRatio" checked> 保持比例
+      </label>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn btn-primary" id="resizeBtn">调整尺寸</button>
+      <button class="btn btn-success" id="downloadAllBtn" style="display:none;">下载全部</button>
+    </div>
+  </div>
+
+  <div id="fileList" class="file-list"></div>
+  <div id="progressArea" style="display:none;">
+    <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+    <p style="text-align:center;font-size:13px;color:var(--gray);" id="progressText">处理中...</p>
+  </div>
+  <div id="resultList" class="file-list"></div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">huzf.cn</div>
+    <p class="footer-copy">&copy; 2024 huzf.cn - 免费在线图片工具</p>
+  </div>
+</footer>
+
+<script src="../js/utils.js"></script>
+<script>
+(function() {
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+  const workArea = document.getElementById('workArea');
+  const fileList = document.getElementById('fileList');
+  const previewArea = document.getElementById('previewArea');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const origSize = document.getElementById('origSize');
+  const resizeMode = document.getElementById('resizeMode');
+  const newWidth = document.getElementById('newWidth');
+  const newHeight = document.getElementById('newHeight');
+  const keepRatio = document.getElementById('keepRatio');
+  const widthUnit = document.getElementById('widthUnit');
+  const heightUnit = document.getElementById('heightUnit');
+  const resizeBtn = document.getElementById('resizeBtn');
+  const downloadAllBtn = document.getElementById('downloadAllBtn');
+  const progressArea = document.getElementById('progressArea');
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const resultList = document.getElementById('resultList');
+
+  let files = [];
+  let firstImg = null;
+  let origW = 0, origH = 0;
+  let results = [];
+
+  fileInput.addEventListener('change', e => { addFiles(Array.from(e.target.files)); fileInput.value = ''; });
+  HuzfUtils.setupDragDrop(uploadArea, addFiles);
+
+  function addFiles(newFiles) {
+    files = files.concat(newFiles.filter(f => f.type.startsWith('image/')));
+    renderFileList();
+    uploadArea.style.display = 'none';
+    workArea.style.display = 'block';
+    // 加载第一张图预览
+    if (files.length > 0 && !firstImg) {
+      HuzfUtils.fileToImage(files[0]).then(img => {
+        firstImg = img;
+        origW = img.naturalWidth || img.width;
+        origH = img.naturalHeight || img.height;
+        origSize.textContent = `原始尺寸：${origW} × ${origH}`;
+        newWidth.value = origW;
+        newHeight.value = origH;
+        drawPreview();
+        previewArea.style.display = 'block';
+      });
+    }
+  }
+
+  resizeMode.addEventListener('change', () => {
+    const isPercent = resizeMode.value === 'percent';
+    widthUnit.textContent = isPercent ? '%' : 'px';
+    heightUnit.textContent = isPercent ? '%' : 'px';
+    if (isPercent) {
+      newWidth.value = 100;
+      newHeight.value = 100;
+    } else if (firstImg) {
+      newWidth.value = origW;
+      newHeight.value = origH;
+    }
+  });
+
+  // 比例联动
+  newWidth.addEventListener('input', () => {
+    if (keepRatio.checked && firstImg) {
+      const ratio = origH / origW;
+      if (resizeMode.value === 'pixel') {
+        newHeight.value = Math.round(newWidth.value * ratio);
+      } else {
+        newHeight.value = newWidth.value;
+      }
+    }
+    drawPreview();
+  });
+  newHeight.addEventListener('input', () => {
+    if (keepRatio.checked && firstImg) {
+      const ratio = origW / origH;
+      if (resizeMode.value === 'pixel') {
+        newWidth.value = Math.round(newHeight.value * ratio);
+      } else {
+        newWidth.value = newHeight.value;
+      }
+    }
+    drawPreview();
+  });
+
+  function drawPreview() {
+    if (!firstImg) return;
+    let w, h;
+    if (resizeMode.value === 'percent') {
+      w = Math.round(origW * (parseInt(newWidth.value) || 100) / 100);
+      h = Math.round(origH * (parseInt(newHeight.value) || 100) / 100);
+    } else {
+      w = parseInt(newWidth.value) || origW;
+      h = parseInt(newHeight.value) || origH;
+    }
+    const ctx = previewCanvas.getContext('2d');
+    previewCanvas.width = w;
+    previewCanvas.height = h;
+    ctx.drawImage(firstImg, 0, 0, w, h);
+    origSize.textContent = `原始：${origW}×${origH} → 新尺寸：${w}×${h}`;
+  }
+
+  function renderFileList() {
+    fileList.innerHTML = '';
+    files.forEach((file, i) => {
+      const item = document.createElement('div');
+      item.className = 'file-item';
+      item.innerHTML = `
+        <img class="thumb" src="" alt="">
+        <div class="info">
+          <div class="name">${file.name}</div>
+          <div class="meta">${HuzfUtils.formatSize(file.size)}</div>
+        </div>
+        <div class="actions">
+          <button class="remove-btn" data-i="${i}">✕</button>
+        </div>`;
+      fileList.appendChild(item);
+      HuzfUtils.readFile(file).then(url => { item.querySelector('.thumb').src = url; });
+    });
+    fileList.querySelectorAll('.remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        files.splice(parseInt(btn.dataset.i), 1);
+        renderFileList();
+        if (files.length === 0) { workArea.style.display = 'none'; uploadArea.style.display = ''; }
+      });
+    });
+  }
+
+  resizeBtn.addEventListener('click', async () => {
+    if (files.length === 0) return;
+    results = [];
+    resultList.innerHTML = '';
+    progressArea.style.display = 'block';
+    downloadAllBtn.style.display = 'none';
+    resizeBtn.disabled = true;
+
+    const isPercent = resizeMode.value === 'percent';
+    const wVal = parseInt(newWidth.value) || (isPercent ? 100 : origW);
+    const hVal = parseInt(newHeight.value) || (isPercent ? 100 : origH);
+
+    for (let i = 0; i < files.length; i++) {
+      progressFill.style.width = ((i + 1) / files.length * 100) + '%';
+      progressText.textContent = `处理中 ${i + 1}/${files.length}`;
+      try {
+        const img = await HuzfUtils.fileToImage(files[i]);
+        const ow = img.naturalWidth || img.width;
+        const oh = img.naturalHeight || img.height;
+        let nw, nh;
+        if (isPercent) {
+          nw = Math.round(ow * wVal / 100);
+          nh = Math.round(oh * hVal / 100);
+        } else {
+          nw = wVal; nh = hVal;
+          if (keepRatio.checked) {
+            const ratio = Math.min(wVal / ow, hVal / oh);
+            nw = Math.round(ow * ratio);
+            nh = Math.round(oh * ratio);
+          }
+        }
+        const result = await HuzfUtils.resize(img, nw, nh, false);
+        results.push({ blob: result.blob, filename: HuzfUtils.outputName(files[i].name, '_resized', 'png') });
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        item.innerHTML = `
+          <img class="thumb" src="${URL.createObjectURL(result.blob)}" alt="">
+          <div class="info">
+            <div class="name">${files[i].name}</div>
+            <div class="meta">${ow}×${oh} → ${nw}×${nh}</div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary btn-dl" data-idx="${results.length - 1}">下载</button>
+          </div>`;
+        resultList.appendChild(item);
+      } catch (err) { HuzfUtils.toast(`处理失败：${files[i].name}`, 'error'); }
+    }
+    progressArea.style.display = 'none';
+    resizeBtn.disabled = false;
+    if (results.length > 0) downloadAllBtn.style.display = 'inline-flex';
+    resultList.querySelectorAll('.btn-dl').forEach(btn => {
+      btn.addEventListener('click', () => { const r = results[parseInt(btn.dataset.idx)]; HuzfUtils.downloadBlob(r.blob, r.filename); });
+    });
+    HuzfUtils.toast('调整完成！', 'success');
+  });
+
+  downloadAllBtn.addEventListener('click', () => {
+    results.forEach((r, i) => { setTimeout(() => HuzfUtils.downloadBlob(r.blob, r.filename), i * 300); });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>huzf.cn - 免费在线图片工具</title>
+  <meta name="description" content="huzf.cn 提供免费在线图片处理工具：压缩、调整尺寸、裁剪、格式转换、去水印、照片编辑等，所有操作在浏览器中完成。">
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .hero .subtitle { font-size: 15px; color: var(--gray); margin-top: 8px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; }
+    .feature-item { text-align: center; padding: 24px; }
+    .feature-item .num { font-size: 36px; font-weight: 800; color: var(--primary); }
+    .feature-item .desc { font-size: 14px; color: var(--gray); margin-top: 4px; }
+    .section-title { text-align: center; margin-bottom: 8px; }
+    .section-desc { text-align: center; color: var(--gray); font-size: 15px; margin-bottom: 32px; max-width: 600px; margin-left: auto; margin-right: auto; }
+    .cta-section { text-align: center; padding: 60px 24px; background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%); color: white; }
+    .cta-section h2 { font-size: 28px; margin-bottom: 12px; }
+    .cta-section p { font-size: 16px; opacity: 0.9; margin-bottom: 24px; }
+    .cta-section .btn { background: white; color: var(--primary); }
+    .cta-section .btn:hover { background: #f0f0f0; }
+    @media (max-width: 768px) { .feature-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <a href="index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="index.html" class="active">首页</a>
+      <div class="nav-dropdown">
+        <a href="#">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="pages/compress.html">压缩图片</a>
+          <a href="pages/resize.html">调整尺寸</a>
+          <a href="pages/crop.html">裁剪图片</a>
+          <a href="pages/convert.html">格式转换</a>
+          <a href="pages/rotate.html">旋转图片</a>
+          <a href="pages/editor.html">照片编辑器</a>
+          <a href="pages/enhance.html">提升图片质量</a>
+          <a href="pages/bgremove.html">去除背景</a>
+          <a href="pages/watermark.html">图片加水印</a>
+          <a href="pages/meme.html">搞笑创意图片</a>
+          <a href="pages/blur.html">模糊面部</a>
+          <a href="pages/html2img.html">HTML转图片</a>
+        </div>
+      </div>
+      <a href="#tools">全部工具</a>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+  <h1>免费在线图片处理工具</h1>
+  <p class="subtitle">简单、快速、安全 — 所有操作在您的浏览器中完成，无需上传到服务器</p>
+  <div class="feature-grid" style="max-width:600px;margin:32px auto 0;">
+    <div class="feature-item">
+      <div class="num">12+</div>
+      <div class="desc">图片工具</div>
+    </div>
+    <div class="feature-item">
+      <div class="num">100%</div>
+      <div class="desc">免费使用</div>
+    </div>
+    <div class="feature-item">
+      <div class="num">0</div>
+      <div class="desc">数据上传</div>
+    </div>
+  </div>
+</section>
+
+<!-- Tools -->
+<section class="tools-section" id="tools">
+  <h2 class="section-title">选择您需要的工具</h2>
+  <p class="section-desc">从压缩到编辑，从转换到创意 — 所有图片处理需求一站搞定</p>
+  <div class="tools-grid">
+
+    <a href="pages/compress.html" class="tool-card">
+      <div class="icon compress">📦</div>
+      <h3>压缩图片</h3>
+      <p>减小 JPG、PNG、SVG、GIF 文件大小，保持最佳质量</p>
+    </a>
+
+    <a href="pages/resize.html" class="tool-card">
+      <div class="icon resize">📐</div>
+      <h3>调整图片尺寸</h3>
+      <p>按像素或百分比批量调整图片尺寸</p>
+    </a>
+
+    <a href="pages/crop.html" class="tool-card">
+      <div class="icon crop">✂️</div>
+      <h3>裁剪图片</h3>
+      <p>自由裁剪图片，去除不需要的部分</p>
+    </a>
+
+    <a href="pages/convert.html" class="tool-card">
+      <div class="icon convert">🔄</div>
+      <h3>格式转换</h3>
+      <p>将图片转换为 JPG、PNG、WebP 等格式</p>
+    </a>
+
+    <a href="pages/editor.html" class="tool-card">
+      <div class="icon editor">🎨</div>
+      <h3>照片编辑器</h3>
+      <p>添加文字、效果、边框和贴纸</p>
+    </a>
+
+    <a href="pages/enhance.html" class="tool-card">
+      <div class="icon enhance">✨</div>
+      <h3>提升图片质量</h3>
+      <p>智能锐化，让模糊照片变清晰</p>
+    </a>
+
+    <a href="pages/bgremove.html" class="tool-card">
+      <div class="icon bgremove">🖼️</div>
+      <h3>去除背景</h3>
+      <p>自动移除图片背景，生成透明底图</p>
+    </a>
+
+    <a href="pages/watermark.html" class="tool-card">
+      <div class="icon watermark">💧</div>
+      <h3>图片加水印</h3>
+      <p>添加文字水印保护您的图片版权</p>
+    </a>
+
+    <a href="pages/meme.html" class="tool-card">
+      <div class="icon meme">😂</div>
+      <h3>搞笑创意图片</h3>
+      <p>制作有趣的表情包和创意图片</p>
+    </a>
+
+    <a href="pages/rotate.html" class="tool-card">
+      <div class="icon rotate">🔄</div>
+      <h3>旋转图片</h3>
+      <p>旋转或翻转图片方向</p>
+    </a>
+
+    <a href="pages/html2img.html" class="tool-card">
+      <div class="icon html2img">🌐</div>
+      <h3>HTML 转图片</h3>
+      <p>将 HTML 代码转为 PNG 图片</p>
+    </a>
+
+    <a href="pages/blur.html" class="tool-card">
+      <div class="icon blur">🔒</div>
+      <h3>模糊面部</h3>
+      <p>模糊面部或敏感信息保护隐私</p>
+    </a>
+
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>立即开始处理您的图片</h2>
+  <p>无需注册，无需下载，打开浏览器即可使用</p>
+  <a href="pages/compress.html" class="btn btn-lg">开始使用</a>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="pages/compress.html">压缩图片</a>
+      <a href="pages/resize.html">调整尺寸</a>
+      <a href="pages/crop.html">裁剪图片</a>
+      <a href="pages/convert.html">格式转换</a>
+      <a href="pages/editor.html">照片编辑器</a>
+      <a href="pages/enhance.html">提升质量</a>
+      <a href="pages/bgremove.html">去除背景</a>
+      <a href="pages/watermark.html">加水印</a>
+      <a href="pages/meme.html">创意图片</a>
+      <a href="pages/rotate.html">旋转图片</a>
+      <a href="pages/html2img.html">HTML转图</a>
+      <a href="pages/blur.html">模糊面部</a>
+    </div>
+    <p class="footer-copy">&copy; 2026 huzf.cn - 免费在线图片工具 | 所有处理在浏览器中完成</p>
+  </div>
+</footer>
+
+</body>
+</html>

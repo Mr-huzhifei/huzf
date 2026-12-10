@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML 转图片 - huzf.cn</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    .html-editor-wrap { display: flex; gap: 16px; align-items: flex-start; }
+    .code-panel { flex: 1; min-width: 0; }
+    .code-panel textarea {
+      width: 100%; height: 360px; padding: 16px;
+      border: 1.5px solid var(--border); border-radius: var(--radius);
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 13px; line-height: 1.6; resize: vertical;
+      background: #1e1e1e; color: #d4d4d4; tab-size: 2;
+    }
+    .code-panel textarea:focus { outline: none; border-color: var(--primary); }
+    .preview-panel { flex: 1; min-width: 0; }
+    .preview-panel iframe {
+      width: 100%; height: 360px; border: 1.5px solid var(--border);
+      border-radius: var(--radius); background: white;
+    }
+    .output-canvas-wrap { text-align: center; margin-top: 16px; }
+    #outputCanvas { max-width: 100%; border: 1px solid #eee; border-radius: var(--radius-sm); }
+    @media (max-width: 768px) { .html-editor-wrap { flex-direction: column; } }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="../index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="../index.html">首页</a>
+      <div class="nav-dropdown">
+        <a href="#" class="active">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="compress.html">压缩图片</a>
+          <a href="resize.html">调整尺寸</a>
+          <a href="crop.html">裁剪图片</a>
+          <a href="convert.html">格式转换</a>
+          <a href="rotate.html">旋转图片</a>
+          <a href="editor.html">照片编辑器</a>
+          <a href="enhance.html">提升图片质量</a>
+          <a href="bgremove.html">去除背景</a>
+          <a href="watermark.html">图片加水印</a>
+          <a href="meme.html">搞笑创意图片</a>
+          <a href="blur.html">模糊面部</a>
+          <a href="html2img.html" class="active">HTML转图片</a>
+        </div>
+      </div>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>HTML 转图片</h1>
+  <p>编写 HTML 代码，实时预览并转换为 PNG 图片</p>
+</section>
+
+<div class="page-content">
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <label>宽度：</label>
+      <input type="number" id="imgWidth" value="800" min="100" max="3840" style="width:90px;">
+      <span>px</span>
+    </div>
+    <div class="toolbar-group">
+      <label>高度：</label>
+      <input type="number" id="imgHeight" value="600" min="100" max="3840" style="width:90px;">
+      <span>px</span>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn btn-secondary" id="previewBtn">刷新预览</button>
+      <button class="btn btn-primary" id="convertBtn">转为图片</button>
+      <button class="btn btn-success" id="downloadBtn" style="display:none;">下载PNG</button>
+    </div>
+  </div>
+
+  <!-- 模板选择 -->
+  <div style="margin-bottom:12px;">
+    <span style="font-size:13px;color:var(--gray);margin-right:8px;">模板：</span>
+    <button class="btn btn-secondary tpl-btn" data-tpl="card">卡片</button>
+    <button class="btn btn-secondary tpl-btn" data-tpl="banner">横幅</button>
+    <button class="btn btn-secondary tpl-btn" data-tpl="badge">徽章</button>
+    <button class="btn btn-secondary tpl-btn" data-tpl="code">代码块</button>
+  </div>
+
+  <div class="html-editor-wrap">
+    <div class="code-panel">
+      <h4 style="font-size:13px;color:var(--gray);margin-bottom:8px;">HTML 代码</h4>
+      <textarea id="htmlCode" spellcheck="false" placeholder="在此输入 HTML 代码...">&lt;div style="display:flex;align-items:center;justify-content:center;width:800px;height:600px;background:linear-gradient(135deg,#667eea,#764ba2);font-family:sans-serif;"&gt;
+  &lt;div style="text-align:center;color:white;"&gt;
+    &lt;h1 style="font-size:48px;margin:0;"&gt;Hello, huzf.cn&lt;/h1&gt;
+    &lt;p style="font-size:20px;opacity:0.8;margin-top:12px;"&gt;HTML 转图片工具&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</textarea>
+    </div>
+    <div class="preview-panel">
+      <h4 style="font-size:13px;color:var(--gray);margin-bottom:8px;">实时预览</h4>
+      <iframe id="previewFrame" sandbox="allow-same-origin"></iframe>
+    </div>
+  </div>
+
+  <div class="output-canvas-wrap" id="outputWrap" style="display:none;">
+    <h4 style="font-size:13px;color:var(--gray);margin-bottom:8px;">输出图片</h4>
+    <canvas id="outputCanvas"></canvas>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">huzf.cn</div>
+    <p class="footer-copy">&copy; 2024 huzf.cn - 免费在线图片工具</p>
+  </div>
+</footer>
+
+<script src="../js/utils.js"></script>
+<script>
+(function() {
+  const htmlCode = document.getElementById('htmlCode');
+  const previewFrame = document.getElementById('previewFrame');
+  const outputCanvas = document.getElementById('outputCanvas');
+  const outputWrap = document.getElementById('outputWrap');
+  const imgWidth = document.getElementById('imgWidth');
+  const imgHeight = document.getElementById('imgHeight');
+  const previewBtn = document.getElementById('previewBtn');
+  const convertBtn = document.getElementById('convertBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  let resultBlob = null;
+
+  // 实时预览
+  let previewTimer = null;
+  htmlCode.addEventListener('input', () => {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreview, 500);
+  });
+
+  previewBtn.addEventListener('click', updatePreview);
+
+  function updatePreview() {
+    const code = htmlCode.value;
+    const doc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html><head><style>*{margin:0;padding:0;box-sizing:border-box;}</style></head><body>${code}</body></html>`);
+    doc.close();
+  }
+
+  // 初始预览
+  setTimeout(updatePreview, 200);
+
+  // 模板
+  const templates = {
+    card: `<div style="display:flex;align-items:center;justify-content:center;width:800px;height:600px;background:#f5f5f5;font-family:sans-serif;">
+  <div style="background:white;border-radius:16px;padding:48px;box-shadow:0 8px 32px rgba(0,0,0,0.1);text-align:center;max-width:500px;">
+    <div style="width:80px;height:80px;background:linear-gradient(135deg,#2563eb,#60a5fa);border-radius:50%;margin:0 auto 24px;display:flex;align-items:center;justify-content:center;font-size:36px;color:white;">&#9733;</div>
+    <h2 style="font-size:28px;color:#2d2d2d;margin-bottom:12px;">huzf.cn</h2>
+    <p style="font-size:16px;color:#666;line-height:1.6;">免费在线图片工具，所有处理在浏览器中完成</p>
+  </div>
+</div>`,
+    banner: `<div style="width:800px;height:200px;background:linear-gradient(90deg,#2563eb,#60a5fa,#93c5fd);display:flex;align-items:center;justify-content:center;font-family:sans-serif;">
+  <div style="text-align:center;color:white;">
+    <h1 style="font-size:42px;margin:0;text-shadow:0 2px 4px rgba(0,0,0,0.2);">huzf.cn</h1>
+    <p style="font-size:18px;margin-top:8px;opacity:0.9;">免费在线图片工具</p>
+  </div>
+</div>`,
+    badge: `<div style="display:flex;align-items:center;justify-content:center;width:400px;height:400px;font-family:sans-serif;">
+  <div style="width:300px;height:300px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 40px rgba(102,126,234,0.4);">
+    <div style="text-align:center;color:white;">
+      <div style="font-size:48px;font-weight:800;">huzf</div>
+      <div style="font-size:20px;opacity:0.8;">.cn</div>
+    </div>
+  </div>
+</div>`,
+    code: `<div style="width:800px;height:500px;background:#1e1e1e;padding:32px;font-family:'Cascadia Code',Consolas,monospace;font-size:14px;color:#d4d4d4;line-height:1.8;overflow:hidden;">
+  <div style="margin-bottom:12px;"><span style="color:#569cd6;">const</span> <span style="color:#9cdcfe;">huzf</span> = {</div>
+  <div style="padding-left:24px;"><span style="color:#9cdcfe;">name</span>: <span style="color:#ce9178;">'huzf.cn'</span>,</div>
+  <div style="padding-left:24px;"><span style="color:#9cdcfe;">tools</span>: <span style="color:#b5cea8;">12</span>,</div>
+  <div style="padding-left:24px;"><span style="color:#9cdcfe;">free</span>: <span style="color:#569cd6;">true</span>,</div>
+  <div style="padding-left:24px;"><span style="color:#9cdcfe;">privacy</span>: <span style="color:#569cd6;">true</span></div>
+  <div>};</div>
+</div>`
+  };
+
+  document.querySelectorAll('.tpl-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      htmlCode.value = templates[btn.dataset.tpl];
+      updatePreview();
+    });
+  });
+
+  // 转为图片 - 使用 SVG foreignObject + Canvas
+  convertBtn.addEventListener('click', async () => {
+    const w = parseInt(imgWidth.value) || 800;
+    const h = parseInt(imgHeight.value) || 600;
+    convertBtn.disabled = true;
+    convertBtn.textContent = '转换中...';
+
+    try {
+      // 获取 iframe 内容
+      const doc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+      const fullHTML = doc.documentElement.outerHTML;
+
+      // 构建 SVG foreignObject
+      const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+<foreignObject width="100%" height="100%">
+<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;overflow:hidden;">
+${fullHTML}
+</div>
+</foreignObject>
+</svg>`;
+
+      // 创建 SVG blob URL
+      const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const svgUrl = URL.createObjectURL(svgBlob);
+
+      // 创建隐藏图片加载 SVG
+      const loadSvg = () => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = (e) => reject(new Error('SVG 渲染失败'));
+        img.src = svgUrl;
+      });
+
+      try {
+        const img = await loadSvg();
+        const canvas = HuzfUtils.createCanvas(w, h);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(svgUrl);
+
+        resultBlob = await HuzfUtils.canvasToBlob(canvas, 'image/png');
+        outputCanvas.width = w;
+        outputCanvas.height = h;
+        outputCanvas.getContext('2d').drawImage(canvas, 0, 0);
+        outputWrap.style.display = '';
+        downloadBtn.style.display = 'inline-flex';
+        HuzfUtils.toast('转换完成！', 'success');
+      } catch (svgErr) {
+        // 备选方案：直接使用 iframe 截取
+        URL.revokeObjectURL(svgUrl);
+        await convertViaIframe(w, h);
+      }
+    } catch (err) {
+      HuzfUtils.toast('转换失败：' + err.message, 'error');
+    } finally {
+      convertBtn.disabled = false;
+      convertBtn.textContent = '转为图片';
+    }
+  });
+
+  // 备选方案：通过临时 iframe 截取
+  async function convertViaIframe(w, h) {
+    return new Promise((resolve, reject) => {
+      const doc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+      const html = `<!DOCTYPE html><html><head><style>*{margin:0;padding:0;box-sizing:border-box;}</style>${doc.head.innerHTML}</head><body>${doc.body.innerHTML}</body></html>`;
+
+      const tempIframe = document.createElement('iframe');
+      tempIframe.style.cssText = `position:fixed;left:-10000px;top:-10000px;width:${w}px;height:${h}px;border:none;`;
+      tempIframe.sandbox = 'allow-same-origin';
+      document.body.appendChild(tempIframe);
+
+      tempIframe.onload = () => {
+        // 等待渲染完成
+        setTimeout(() => {
+          try {
+            const canvas = HuzfUtils.createCanvas(w, h);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, w, h);
+
+            // 尝试用 html2canvas-like 方式
+            const iframeDoc = tempIframe.contentDocument;
+            const bodyHTML = iframeDoc.body.innerHTML;
+
+            // 简单的文本渲染
+            renderDOMToCanvas(iframeDoc.body, ctx, w, h);
+
+            canvas.toBlob(b => {
+              resultBlob = b;
+              outputCanvas.width = w;
+              outputCanvas.height = h;
+              outputCanvas.getContext('2d').drawImage(canvas, 0, 0);
+              outputWrap.style.display = '';
+              downloadBtn.style.display = 'inline-flex';
+              document.body.removeChild(tempIframe);
+              HuzfUtils.toast('转换完成！', 'success');
+              resolve();
+            }, 'image/png');
+          } catch (e) {
+            document.body.removeChild(tempIframe);
+            reject(e);
+          }
+        }, 300);
+      };
+
+      const iframeDoc = tempIframe.contentDocument || tempIframe.contentWindow.document;
+      iframeDoc.open();
+      iframeDoc.write(html);
+      iframeDoc.close();
+    });
+  }
+
+  // 简单 DOM → Canvas 渲染器
+  function renderDOMToCanvas(element, ctx, w, h) {
+    const computedStyle = getComputedStyle(element);
+    // 背景色
+    const bg = computedStyle.backgroundColor;
+    if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // 递归渲染子元素
+    function renderNode(node, x, y, maxW) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = node.textContent.trim();
+        if (text) {
+          const parent = node.parentElement;
+          const ps = getComputedStyle(parent);
+          const fontSize = parseInt(ps.fontSize) || 16;
+          const color = ps.color || '#000';
+          const fontFamily = ps.fontFamily || 'sans-serif';
+          const fontWeight = ps.fontWeight || 'normal';
+          ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+          ctx.fillStyle = color;
+          ctx.textBaseline = 'top';
+          ctx.fillText(text, x, y);
+          return ctx.measureText(text).width;
+        }
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        const cs = getComputedStyle(node);
+        const tag = node.tagName.toLowerCase();
+
+        // 跳过不可见元素
+        if (cs.display === 'none' || cs.visibility === 'hidden') return 0;
+
+        let cx = x, cy = y;
+
+        // 处理块级元素
+        if (['div','p','h1','h2','h3','h4','h5','h6','section','article'].includes(tag)) {
+          // 绘制背景
+          const bgc = cs.backgroundColor;
+          if (bgc && bgc !== 'rgba(0, 0, 0, 0)' && bgc !== 'transparent') {
+            ctx.fillStyle = bgc;
+            const pw = Math.min(maxW, parseInt(cs.width) || maxW);
+            const ph = parseInt(cs.height) || 30;
+            ctx.fillRect(cx, cy, pw, ph);
+          }
+          cy += 8; // margin-top approximation
+        }
+
+        // 渲染子节点
+        let childX = cx;
+        for (const child of node.childNodes) {
+          const rendered = renderNode(child, childX, cy, maxW);
+          if (rendered > 0) {
+            childX += rendered + 2;
+            if (childX > cx + maxW) {
+              childX = cx;
+              cy += 24;
+            }
+          }
+        }
+        return childX - x;
+      }
+      return 0;
+    }
+
+    renderNode(element, 0, 0, w);
+  }
+
+  downloadBtn.addEventListener('click', () => {
+    if (resultBlob) HuzfUtils.downloadBlob(resultBlob, 'html_to_image.png');
+  });
+})();
+</script>
+</body>
+</html>

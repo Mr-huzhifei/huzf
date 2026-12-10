@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>去除背景 - huzf.cn</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    .checker-bg { background-image: linear-gradient(45deg, #e0e0e0 25%, transparent 25%), linear-gradient(-45deg, #e0e0e0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e0e0e0 75%), linear-gradient(-45deg, transparent 75%, #e0e0e0 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="../index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="../index.html">首页</a>
+      <div class="nav-dropdown">
+        <a href="#" class="active">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="compress.html">压缩图片</a>
+          <a href="resize.html">调整尺寸</a>
+          <a href="crop.html">裁剪图片</a>
+          <a href="convert.html">格式转换</a>
+          <a href="rotate.html">旋转图片</a>
+          <a href="editor.html">照片编辑器</a>
+          <a href="enhance.html">提升图片质量</a>
+          <a href="bgremove.html" class="active">去除背景</a>
+          <a href="watermark.html">图片加水印</a>
+          <a href="meme.html">搞笑创意图片</a>
+          <a href="blur.html">模糊面部</a>
+          <a href="html2img.html">HTML转图片</a>
+        </div>
+      </div>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>去除图片背景</h1>
+  <p>自动识别并移除图片背景，生成透明底图</p>
+</section>
+
+<div class="upload-section">
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-icon">🖼️</div>
+    <h3>将图片拖放到这里</h3>
+    <p>或者点击选择文件</p>
+    <div class="formats">支持 JPG、PNG、WebP 格式 · 建议使用纯色背景的图片</div>
+    <span class="upload-btn">选择图片</span>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+</div>
+
+<div class="page-content" id="workArea" style="display:none;">
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <label>容差：</label>
+      <input type="range" id="tolerance" min="5" max="100" value="30" style="width:160px;">
+      <span id="toleranceLabel">30</span>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn btn-secondary" id="pickColorBtn">取色去除</button>
+      <button class="btn btn-primary" id="autoRemoveBtn">自动去除</button>
+      <button class="btn btn-success" id="downloadBtn" style="display:none;">下载PNG</button>
+    </div>
+  </div>
+
+  <div class="preview-area">
+    <div class="preview-header">
+      <h3>预览</h3>
+      <span id="sizeInfo"></span>
+    </div>
+    <div class="preview-body checker-bg" style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center;">
+      <div style="text-align:center;">
+        <p style="font-size:13px;color:var(--gray);margin-bottom:8px;">原图</p>
+        <canvas id="origCanvas" style="background:white;border-radius:6px;"></canvas>
+      </div>
+      <div style="text-align:center;" id="resultPreview">
+        <p style="font-size:13px;color:var(--gray);margin-bottom:8px;">去除背景后</p>
+        <canvas id="resultCanvas" style="border-radius:6px;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <p style="text-align:center;font-size:12px;color:var(--gray-light);margin-top:12px;">
+    提示：对于复杂背景的图片，建议使用"取色去除"功能点击图片上的背景色
+  </p>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">huzf.cn</div>
+    <p class="footer-copy">&copy; 2024 huzf.cn - 免费在线图片工具</p>
+  </div>
+</footer>
+
+<script src="../js/utils.js"></script>
+<script>
+(function() {
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+  const workArea = document.getElementById('workArea');
+  const origCanvas = document.getElementById('origCanvas');
+  const resultCanvas = document.getElementById('resultCanvas');
+  const toleranceSlider = document.getElementById('tolerance');
+  const toleranceLabel = document.getElementById('toleranceLabel');
+  const autoRemoveBtn = document.getElementById('autoRemoveBtn');
+  const pickColorBtn = document.getElementById('pickColorBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const resultPreview = document.getElementById('resultPreview');
+
+  let originalImg = null;
+  let resultBlob = null;
+  let pickingColor = false;
+
+  toleranceSlider.addEventListener('input', () => { toleranceLabel.textContent = toleranceSlider.value; });
+
+  fileInput.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); fileInput.value = ''; });
+  HuzfUtils.setupDragDrop(uploadArea, files => { if (files[0]) loadFile(files[0]); });
+
+  async function loadFile(file) {
+    originalImg = await HuzfUtils.fileToImage(file);
+    uploadArea.style.display = 'none';
+    workArea.style.display = 'block';
+    const w = originalImg.naturalWidth || originalImg.width;
+    const h = originalImg.naturalHeight || originalImg.height;
+    const scale = Math.min(1, 380 / w, 400 / h);
+    origCanvas.width = w;
+    origCanvas.height = h;
+    origCanvas.style.width = Math.round(w * scale) + 'px';
+    origCanvas.style.height = Math.round(h * scale) + 'px';
+    origCanvas.getContext('2d').drawImage(originalImg, 0, 0);
+    sizeInfo.textContent = `${w} × ${h} px`;
+    resultPreview.style.display = 'none';
+    downloadBtn.style.display = 'none';
+  }
+
+  // 自动去除（基于四角颜色）
+  autoRemoveBtn.addEventListener('click', async () => {
+    if (!originalImg) return;
+    autoRemoveBtn.disabled = true;
+    autoRemoveBtn.textContent = '处理中...';
+
+    const tolerance = parseInt(toleranceSlider.value);
+    const result = await HuzfUtils.removeBg(originalImg, { tolerance });
+    resultBlob = result.blob;
+
+    const w = result.canvas.width, h = result.canvas.height;
+    const scale = Math.min(1, 380 / w, 400 / h);
+    resultCanvas.width = w;
+    resultCanvas.height = h;
+    resultCanvas.style.width = Math.round(w * scale) + 'px';
+    resultCanvas.style.height = Math.round(h * scale) + 'px';
+    resultCanvas.getContext('2d').drawImage(result.canvas, 0, 0);
+    resultPreview.style.display = '';
+    downloadBtn.style.display = 'inline-flex';
+    autoRemoveBtn.disabled = false;
+    autoRemoveBtn.textContent = '自动去除';
+    HuzfUtils.toast('背景已去除！', 'success');
+  });
+
+  // 取色去除
+  pickColorBtn.addEventListener('click', () => {
+    pickingColor = !pickingColor;
+    pickColorBtn.textContent = pickingColor ? '点击图片取色...' : '取色去除';
+    pickColorBtn.classList.toggle('btn-primary', !pickingColor);
+    pickColorBtn.classList.toggle('btn-secondary', pickingColor);
+    origCanvas.style.cursor = pickingColor ? 'crosshair' : 'default';
+  });
+
+  origCanvas.addEventListener('click', async (e) => {
+    if (!pickingColor || !originalImg) return;
+    const rect = origCanvas.getBoundingClientRect();
+    const scaleX = origCanvas.width / rect.width;
+    const scaleY = origCanvas.height / rect.height;
+    const x = Math.round((e.clientX - rect.left) * scaleX);
+    const y = Math.round((e.clientY - rect.top) * scaleY);
+
+    const ctx = origCanvas.getContext('2d');
+    const pixel = ctx.getImageData(x, y, 1, 1).data;
+    const tolerance = parseInt(toleranceSlider.value);
+
+    // 使用指定颜色去除
+    const w = originalImg.naturalWidth || originalImg.width;
+    const h = originalImg.naturalHeight || originalImg.height;
+    const canvas = HuzfUtils.imageToCanvas(originalImg, w, h);
+    const imgCtx = canvas.getContext('2d');
+    const imageData = imgCtx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+    const bgR = pixel[0], bgG = pixel[1], bgB = pixel[2];
+
+    // 泛洪填充
+    const visited = new Uint8Array(w * h);
+    const stack = [y * w + x];
+    while (stack.length > 0) {
+      const pos = stack.pop();
+      if (visited[pos]) continue;
+      visited[pos] = 1;
+      const idx = pos * 4;
+      const dr = data[idx] - bgR, dg = data[idx+1] - bgG, db = data[idx+2] - bgB;
+      if (Math.sqrt(dr*dr + dg*dg + db*db) > tolerance) continue;
+      data[idx+3] = 0;
+      const px = pos % w, py = Math.floor(pos / w);
+      if (px > 0) stack.push(pos - 1);
+      if (px < w-1) stack.push(pos + 1);
+      if (py > 0) stack.push(pos - w);
+      if (py < h-1) stack.push(pos + w);
+    }
+
+    imgCtx.putImageData(imageData, 0, 0);
+    resultBlob = await HuzfUtils.canvasToBlob(canvas, 'image/png');
+
+    const scale = Math.min(1, 380 / w, 400 / h);
+    resultCanvas.width = w;
+    resultCanvas.height = h;
+    resultCanvas.style.width = Math.round(w * scale) + 'px';
+    resultCanvas.style.height = Math.round(h * scale) + 'px';
+    resultCanvas.getContext('2d').drawImage(canvas, 0, 0);
+    resultPreview.style.display = '';
+    downloadBtn.style.display = 'inline-flex';
+
+    pickingColor = false;
+    pickColorBtn.textContent = '取色去除';
+    pickColorBtn.classList.add('btn-primary');
+    pickColorBtn.classList.remove('btn-secondary');
+    origCanvas.style.cursor = 'default';
+    HuzfUtils.toast('背景已去除！', 'success');
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (resultBlob) HuzfUtils.downloadBlob(resultBlob, 'no_bg_image.png');
+  });
+})();
+</script>
+</body>
+</html>

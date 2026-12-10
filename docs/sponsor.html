@@ -1,0 +1,450 @@
+<!-- 作者：飞星阁 2025-03-24 -->
+<!-- 主页：https://www.huzf.cn/ -->
+<!-- 邮箱：1252357662@qq.com  -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赞助支持</title>
+    <!-- 引入Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f6f9fc 0%, #dfe6e9 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 300px;
+            background: linear-gradient(45deg, #6c5ce7, #00a8ff);
+            transform: skewY(-5deg);
+            transform-origin: 0;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            padding: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .sponsor-header {
+            text-align: center;
+            margin-bottom: 60px;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .sponsor-header h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            position: relative;
+            display: inline-block;
+            letter-spacing: 2px;
+            cursor: default;
+        }
+
+        .sponsor-header h1::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 4px;
+            background: linear-gradient(90deg, #ffd32a, #ff7675);
+            border-radius: 4px;
+            animation: glow 2s infinite;
+        }
+
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px rgba(255,211,42,0.5); }
+            50% { box-shadow: 0 0 20px rgba(255,211,42,0.8); }
+            100% { box-shadow: 0 0 5px rgba(255,211,42,0.5); }
+        }
+
+        .sponsor-header p {
+            font-size: 1.2em;
+            color: #fff;
+            line-height: 1.8;
+            max-width: 800px;
+            margin: 0 auto;
+            opacity: 0.9;
+        }
+
+        .sponsor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 40px;
+            margin-top: 40px;
+            perspective: 1000px;
+        }
+
+        .sponsor-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transform-style: preserve-3d;
+            cursor: default;
+        }
+
+        .sponsor-card:hover {
+            transform: translateY(-10px) rotateX(5deg);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+        }
+
+        .sponsor-icon {
+            font-size: 3.5em;
+            margin-bottom: 25px;
+            background: linear-gradient(45deg, #6c5ce7, #00a8ff);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .sponsor-card h2 {
+            color: #2d3436;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            font-weight: 600;
+        }
+
+        .sponsor-card p {
+            color: #636e72;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            font-size: 1.1em;
+            cursor: text;
+        }
+
+        .qr-code {
+            max-width: 220px;
+            margin: 25px auto;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            transition: all 0.4s ease;
+            border: 4px solid white;
+            cursor: zoom-in;
+        }
+
+        .qr-code:hover {
+            transform: scale(1.05) rotate(2deg);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+        .sponsor-button {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(45deg, #6c5ce7, #00a8ff);
+            color: white;
+            text-decoration: none;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            margin-top: 25px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .sponsor-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .sponsor-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(108,92,231,0.4);
+        }
+
+        .sponsor-button:hover::before {
+            left: 100%;
+        }
+
+        .thank-you {
+            text-align: center;
+            margin-top: 70px;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transform: translateY(0);
+            transition: all 0.4s ease;
+        }
+
+        .thank-you:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        .thank-you h2 {
+            color: #2d3436;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .thank-you p {
+            color: #636e72;
+            line-height: 1.8;
+            font-size: 1.1em;
+            max-width: 800px;
+            margin: 0 auto;
+            cursor: text;
+        }
+
+        .hearts {
+            color: #e74c3c;
+            font-size: 1.4em;
+            animation: heartbeat 1.5s infinite;
+            display: inline-block;
+            margin: 0 5px;
+        }
+
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.1); }
+            50% { transform: scale(1); }
+            75% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .sponsor-header h1 {
+                font-size: 2.2em;
+            }
+
+            .sponsor-grid {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+
+            .sponsor-card {
+                padding: 30px;
+            }
+
+            body::before {
+                height: 200px;
+            }
+        }
+
+        /* 添加页面过渡动画 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .sponsor-card, .thank-you {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        .sponsor-card:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .thank-you {
+            animation-delay: 0.4s;
+        }
+
+        /* 添加鼠标指针特效样式 */
+        .cursor-dot,
+        .cursor-dot-outline {
+            pointer-events: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            border-radius: 50%;
+            opacity: 0;
+            z-index: 9999;
+            cursor: none;
+        }
+
+        .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background: linear-gradient(45deg, #6c5ce7, #00a8ff);
+        }
+
+        .cursor-dot-outline {
+            width: 40px;
+            height: 40px;
+            background: rgba(108, 92, 231, 0.15);
+            backdrop-filter: blur(2px);
+            transition: transform 0.2s ease-in-out;
+        }
+
+        /* 交互效果 */
+        .sponsor-button:hover ~ .cursor-dot-outline {
+            transform: translate(-50%, -50%) scale(1.5);
+            background: rgba(0, 168, 255, 0.15);
+        }
+
+        .qr-code:hover ~ .cursor-dot-outline {
+            transform: translate(-50%, -50%) scale(1.2);
+            background: rgba(108, 92, 231, 0.2);
+        }
+
+        /* 添加鼠标轨迹特效 */
+        .cursor-trail {
+            pointer-events: none;
+            position: fixed;
+            width: 6px;
+            height: 6px;
+            background: linear-gradient(45deg, #6c5ce7, #00a8ff);
+            border-radius: 50%;
+            opacity: 0;
+            z-index: 9998;
+        }
+    </style>
+    <link rel="shortcut icon" href="./favicon.ico"> <!-- 设置网页的图标 -->
+</head>
+<body>
+    <div class="container">
+        <div class="sponsor-header">
+            <h1>赞助支持</h1>
+            <p>您的支持是我们持续创作的动力！每一份赞助都将帮助我们提供更好的内容和服务。</p>
+        </div>
+
+        <div class="sponsor-grid">
+            <div class="sponsor-card">
+                <i class="fas fa-mobile-alt sponsor-icon"></i>
+                <h2>支付宝赞助</h2>
+                <p>使用支付宝扫描下方二维码进行赞助</p>
+                <img src="./images/skm/zfb.jpg" alt="支付宝赞助码" class="qr-code">
+                <a href="./images/skm/zfb.jpg" class="sponsor-button">
+                    <i class="fab fa-alipay"></i> 支付宝支持
+                </a>
+            </div>
+
+            <div class="sponsor-card">
+                <i class="fas fa-comments-dollar sponsor-icon"></i>
+                <h2>微信赞助</h2>
+                <p>使用微信扫描下方二维码进行赞助</p>
+                <img src="./images/skm/wx.jpg" alt="微信赞助码" class="qr-code">
+                <a href="./images/skm/wx.jpg" class="sponsor-button">
+                    <i class="fab fa-weixin"></i> 微信支持
+                </a>
+            </div>
+        </div>
+
+        <div class="thank-you">
+            <h2>感谢您的支持 <i class="fas fa-heart hearts"></i></h2>
+            <p>您的每一份赞助都是对我们最大的鼓励。我们会继续努力，为您提供更优质的内容！</p>
+        </div>
+    </div>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-dot-outline"></div>
+
+    <script>
+        // 鼠标指针特效
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-dot-outline');
+        
+        // 创建轨迹点数组
+        const trails = [];
+        const maxTrails = 10;
+
+        window.addEventListener('mousemove', (e) => {
+            // 主光标
+            cursorDot.style.opacity = '1';
+            cursorOutline.style.opacity = '1';
+            cursorDot.style.left = e.clientX + 'px';
+            cursorDot.style.top = e.clientY + 'px';
+            cursorDot.style.transform = 'translate(-50%, -50%)';
+            cursorOutline.style.left = e.clientX + 'px';
+            cursorOutline.style.top = e.clientY + 'px';
+            cursorOutline.style.transform = 'translate(-50%, -50%)';
+
+            // 创建轨迹点
+            const trail = document.createElement('div');
+            trail.className = 'cursor-trail';
+            trail.style.left = e.clientX + 'px';
+            trail.style.top = e.clientY + 'px';
+            document.body.appendChild(trail);
+
+            // 动画效果
+            setTimeout(() => {
+                trail.style.opacity = '0.5';
+                trail.style.transform = 'scale(0.5)';
+                trail.style.transition = 'all 0.5s ease';
+            }, 20);
+
+            // 删除轨迹点
+            setTimeout(() => {
+                trail.remove();
+            }, 500);
+
+            // 限制轨迹点数量
+            trails.push(trail);
+            if (trails.length > maxTrails) {
+                const oldTrail = trails.shift();
+                oldTrail.remove();
+            }
+        });
+
+        // 鼠标离开页面时隐藏光标
+        document.addEventListener('mouseleave', () => {
+            cursorDot.style.opacity = '0';
+            cursorOutline.style.opacity = '0';
+        });
+
+        // 鼠标进入页面时显示光标
+        document.addEventListener('mouseenter', () => {
+            cursorDot.style.opacity = '1';
+            cursorOutline.style.opacity = '1';
+        });
+    </script>
+</body>
+</html>

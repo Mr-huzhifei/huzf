@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>提升图片质量 - huzf.cn</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="../index.html" class="logo">huzf<span>.cn</span></a>
+    <nav class="nav" id="mainNav">
+      <a href="../index.html">首页</a>
+      <div class="nav-dropdown">
+        <a href="#" class="active">图片工具 ▾</a>
+        <div class="dropdown-menu">
+          <a href="compress.html">压缩图片</a>
+          <a href="resize.html">调整尺寸</a>
+          <a href="crop.html">裁剪图片</a>
+          <a href="convert.html">格式转换</a>
+          <a href="rotate.html">旋转图片</a>
+          <a href="editor.html">照片编辑器</a>
+          <a href="enhance.html" class="active">提升图片质量</a>
+          <a href="bgremove.html">去除背景</a>
+          <a href="watermark.html">图片加水印</a>
+          <a href="meme.html">搞笑创意图片</a>
+          <a href="blur.html">模糊面部</a>
+          <a href="html2img.html">HTML转图片</a>
+        </div>
+      </div>
+    </nav>
+    <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>提升图片质量</h1>
+  <p>智能锐化，让模糊的照片变清晰</p>
+</section>
+
+<div class="upload-section">
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-icon">✨</div>
+    <h3>将图片拖放到这里</h3>
+    <p>或者点击选择文件</p>
+    <div class="formats">支持 JPG、PNG、WebP 格式</div>
+    <span class="upload-btn">选择图片</span>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+</div>
+
+<div class="page-content" id="workArea" style="display:none;">
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <label>锐化强度：</label>
+      <input type="range" id="strength" min="1" max="5" value="2" step="0.5" style="width:160px;">
+      <span id="strengthLabel">2</span>
+    </div>
+    <div class="toolbar-group">
+      <label>放大倍数：</label>
+      <select id="scaleFactor">
+        <option value="1">不放大 (1x)</option>
+        <option value="2" selected>2x</option>
+        <option value="3">3x</option>
+        <option value="4">4x</option>
+      </select>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn btn-primary" id="enhanceBtn">提升质量</button>
+      <button class="btn btn-success" id="downloadBtn" style="display:none;">下载图片</button>
+    </div>
+  </div>
+
+  <div class="preview-area">
+    <div class="preview-header">
+      <h3>对比预览</h3>
+      <span id="sizeInfo"></span>
+    </div>
+    <div class="preview-body" style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center;">
+      <div style="text-align:center;">
+        <p style="font-size:13px;color:var(--gray);margin-bottom:8px;">原图</p>
+        <canvas id="origCanvas"></canvas>
+      </div>
+      <div id="resultPreview" style="text-align:center;display:none;">
+        <p style="font-size:13px;color:var(--gray);margin-bottom:8px;">处理后</p>
+        <canvas id="enhancedCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">huzf.cn</div>
+    <p class="footer-copy">&copy; 2024 huzf.cn - 免费在线图片工具</p>
+  </div>
+</footer>
+
+<script src="../js/utils.js"></script>
+<script>
+(function() {
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+  const workArea = document.getElementById('workArea');
+  const origCanvas = document.getElementById('origCanvas');
+  const enhancedCanvas = document.getElementById('enhancedCanvas');
+  const strengthSlider = document.getElementById('strength');
+  const strengthLabel = document.getElementById('strengthLabel');
+  const scaleFactor = document.getElementById('scaleFactor');
+  const enhanceBtn = document.getElementById('enhanceBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const resultPreview = document.getElementById('resultPreview');
+
+  let originalImg = null;
+  let resultBlob = null;
+
+  strengthSlider.addEventListener('input', () => { strengthLabel.textContent = strengthSlider.value; });
+
+  fileInput.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); fileInput.value = ''; });
+  HuzfUtils.setupDragDrop(uploadArea, files => { if (files[0]) loadFile(files[0]); });
+
+  async function loadFile(file) {
+    originalImg = await HuzfUtils.fileToImage(file);
+    uploadArea.style.display = 'none';
+    workArea.style.display = 'block';
+    const w = originalImg.naturalWidth || originalImg.width;
+    const h = originalImg.naturalHeight || originalImg.height;
+    const scale = Math.min(1, 380 / w, 300 / h);
+    origCanvas.width = w;
+    origCanvas.height = h;
+    origCanvas.style.width = Math.round(w * scale) + 'px';
+    origCanvas.style.height = Math.round(h * scale) + 'px';
+    origCanvas.getContext('2d').drawImage(originalImg, 0, 0);
+    sizeInfo.textContent = `原始尺寸：${w} × ${h}`;
+  }
+
+  enhanceBtn.addEventListener('click', async () => {
+    if (!originalImg) return;
+    enhanceBtn.disabled = true;
+    enhanceBtn.textContent = '处理中...';
+
+    const strength = parseFloat(strengthSlider.value);
+    const scale = parseInt(scaleFactor.value);
+    const w = originalImg.naturalWidth || originalImg.width;
+    const h = originalImg.naturalHeight || originalImg.height;
+
+    // 放大
+    const nw = w * scale, nh = h * scale;
+    const scaledCanvas = HuzfUtils.imageToCanvas(originalImg, nw, nh);
+
+    // 锐化
+    const result = await HuzfUtils.enhance(scaledCanvas, strength);
+    resultBlob = result.blob;
+
+    // 显示
+    const displayScale = Math.min(1, 380 / nw, 300 / nh);
+    enhancedCanvas.width = nw;
+    enhancedCanvas.height = nh;
+    enhancedCanvas.style.width = Math.round(nw * displayScale) + 'px';
+    enhancedCanvas.style.height = Math.round(nh * displayScale) + 'px';
+    enhancedCanvas.getContext('2d').drawImage(result.canvas, 0, 0);
+
+    resultPreview.style.display = '';
+    sizeInfo.textContent = `原始：${w}×${h} → 处理后：${nw}×${nh}`;
+    downloadBtn.style.display = 'inline-flex';
+    enhanceBtn.disabled = false;
+    enhanceBtn.textContent = '提升质量';
+    HuzfUtils.toast('图片质量已提升！', 'success');
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (resultBlob) HuzfUtils.downloadBlob(resultBlob, 'enhanced_image.png');
+  });
+})();
+</script>
+</body>
+</html>
