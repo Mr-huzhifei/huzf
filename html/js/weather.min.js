@@ -65,15 +65,14 @@ async function getCurrentCity() {
 function getWeatherIcon(text) {
     var icons = {
         '晴': 'sun', '多云': 'cloud', '阴': 'cloud',
-        '雨': 'cloud-rain', '小雨': 'cloud-rain', '中雨': 'cloud-rain',
-        '大雨': 'cloud-showers-heavy', '暴雨': 'cloud-showers-heavy',
-        '雪': 'snowflake', '小雪': 'snowflake', '中雪': 'snowflake',
-        '大雪': 'snowflake', '暴雪': 'snowflake',
-        '雾': 'smog', '霾': 'smog', '雷阵雨': 'cloud-bolt',
-        '冰雹': 'cloud-hail', '沙尘暴': 'wind'
+        '小雨': 'cloud-rain', '中雨': 'cloud-rain', '大雨': 'cloud-showers-heavy', '暴雨': 'cloud-showers-heavy', '雨': 'cloud-rain',
+        '小雪': 'snowflake', '中雪': 'snowflake', '大雪': 'snowflake', '暴雪': 'snowflake', '雪': 'snowflake',
+        '雷阵雨': 'cloud-bolt', '冰雹': 'cloud-hail', '沙尘暴': 'wind', '雾': 'smog', '霾': 'smog'
     };
-    for (var key in icons) {
-        if (text.includes(key)) return 'fa-' + icons[key];
+    var keys = Object.keys(icons).sort(function(a, b) { return b.length - a.length; });
+    text = String(text || '');
+    for (var i = 0; i < keys.length; i++) {
+        if (text.includes(keys[i])) return 'fa-' + icons[keys[i]];
     }
     return 'fa-cloud';
 }
@@ -118,16 +117,28 @@ function formatDate(dateStr) {
     };
 }
 
+// 将天气接口返回值转义后再写入HTML
+function escapeWeatherHTML(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(char) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+    });
+}
+
 // 生成天气预报HTML
 function generateForecastHTML(forecast) {
-    if (!forecast || !forecast.daily) return '';
+    if (!forecast || !Array.isArray(forecast.daily)) return '';
 
-    return forecast.daily.map(function(day, index) {
+    return forecast.daily.slice(0, 3).map(function(day, index) {
         var dateInfo = formatDate(day.date);
+        var label = index === 0 ? '今天' : dateInfo.weekday;
+        var condition = escapeWeatherHTML(day.text_day || '');
+        var high = escapeWeatherHTML(day.high);
+        var low = escapeWeatherHTML(day.low);
         return '<div class="forecast-item ' + (index === 0 ? 'today' : '') + '">' +
-            '<div class="forecast-date"><span class="weekday">' + dateInfo.weekday + '</span></div>' +
-            '<div class="forecast-icon"><i class="fa-solid ' + getWeatherIcon(day.text_day) + '"></i></div>' +
-            '<div class="forecast-temp"><span class="high">' + day.high + '°</span><span class="low">' + day.low + '°</span></div>' +
+            '<div class="forecast-date">' + label + '</div>' +
+            '<div class="forecast-icon"><i class="fa-solid ' + getWeatherIcon(day.text_day || '') + '"></i></div>' +
+            '<div class="forecast-condition">' + condition + '</div>' +
+            '<div class="forecast-temp"><span class="high">' + high + '°</span><span class="low">' + low + '°</span></div>' +
             '</div>';
     }).join('');
 }
@@ -139,101 +150,132 @@ function updateWeatherDisplay(data) {
         { el: document.getElementById('weather-container-mobile-inner'), popup: 'weather-popup-mobile' }
     ];
 
-    if (!data) return;
+    if (!data || !data.weather || !data.weather.now) return;
 
     try {
         var weather = data.weather;
         var forecast = data.forecast;
         var now = weather.now;
-        var location = weather.location;
-        var weatherIcon = getWeatherIcon(now.text);
+        var location = weather.location || {};
+        var city = escapeWeatherHTML(location.name || '本地');
+        var condition = escapeWeatherHTML(now.text || '');
+        var temperature = escapeWeatherHTML(now.temperature);
+        var feelsLike = now.feels_like == null ? '' : escapeWeatherHTML(now.feels_like) + '°';
+        var humidity = now.humidity == null ? '' : escapeWeatherHTML(now.humidity) + '%';
+        var wind = [now.wind_direction, now.wind_scale ? now.wind_scale + '级' : ''].filter(Boolean).map(function(value) { return escapeWeatherHTML(value); }).join(' ');
+        var weatherIcon = getWeatherIcon(now.text || '');
+        var updatedAt = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 
         containers.forEach(function(item) {
             var el = item.el;
-            var popup = item.popup;
             if (!el) return;
 
             el.classList.add('weather-widget');
-
+            el.setAttribute('role', 'button');
+            el.setAttribute('tabindex', '0');
+            el.setAttribute('aria-haspopup', 'dialog');
+            el.setAttribute('aria-label', city + '天气：' + temperature + '度，' + condition + '。点击查看详情');
             el.innerHTML = '<div class="weather-main">' +
-                '<i class="fa-solid fa-location-dot"></i>' +
-                '<span>' + location.name + '</span>' +
-                '<i class="fa-solid fa-temperature-half"></i>' +
-                '<span>' + now.temperature + '°C</span>' +
-                '<i class="fa-solid ' + weatherIcon + '"></i>' +
-                '<span>' + now.text + '</span>' +
+                '<i class="fa-solid fa-location-dot" aria-hidden="true"></i>' +
+                '<span class="weather-city">' + city + '</span>' +
+                '<span class="weather-temperature">' + temperature + '°</span>' +
+                '<i class="fa-solid ' + weatherIcon + ' weather-condition-icon" aria-hidden="true"></i>' +
+                '<span class="weather-condition">' + condition + '</span>' +
+                '<i class="fa-solid fa-chevron-down weather-chevron" aria-hidden="true"></i>' +
                 '</div>';
 
-            // 弹出框
-            var weatherPopup = document.getElementById(popup);
+            var weatherPopup = document.getElementById(item.popup);
             if (!weatherPopup) {
                 weatherPopup = document.createElement('div');
-                weatherPopup.id = popup;
+                weatherPopup.id = item.popup;
                 weatherPopup.className = 'weather-popup';
+                weatherPopup.setAttribute('role', 'dialog');
+                weatherPopup.setAttribute('aria-label', city + '天气详情');
                 document.body.appendChild(weatherPopup);
             }
 
-            weatherPopup.innerHTML = '<div class="popup-content">' +
+            weatherPopup.innerHTML = '<div class="weather-popup-header">' +
+                '<div><span class="weather-popup-eyebrow">当前天气</span><strong><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ' + city + '</strong></div>' +
+                '<span class="weather-updated">更新于 ' + updatedAt + '</span>' +
+                '</div>' +
                 '<div class="current-weather">' +
-                '<div class="current-temp">' +
-                '<span class="temp">' + now.temperature + '°</span>' +
-                '<span class="text">' + now.text + '</span>' +
-                '</div></div>' +
-                '<div class="forecast">' + generateForecastHTML(forecast) + '</div>' +
-                '</div>';
+                '<div class="current-temp"><span class="temp">' + temperature + '°</span>' +
+                '<span class="description">' + condition + '</span></div>' +
+                '<div class="weather-icon"><i class="fa-solid ' + weatherIcon + '" aria-hidden="true"></i></div>' +
+                '</div>' +
+                '<div class="weather-details">' +
+                (feelsLike ? '<div class="detail-item"><span class="detail-label">体感</span><span class="detail-value">' + feelsLike + '</span></div>' : '') +
+                (humidity ? '<div class="detail-item"><span class="detail-label">湿度</span><span class="detail-value">' + humidity + '</span></div>' : '') +
+                (wind ? '<div class="detail-item"><span class="detail-label">风力</span><span class="detail-value">' + wind + '</span></div>' : '') +
+                '</div>' +
+                (forecast && Array.isArray(forecast.daily) && forecast.daily.length ?
+                    '<div class="forecast-heading">未来天气</div><div class="forecast">' + generateForecastHTML(forecast) + '</div>' :
+                    '<div class="forecast-empty">暂时没有天气预报</div>');
 
-            // PC端悬停
-            el.onmouseenter = function() {
-                var rect = el.getBoundingClientRect();
-                weatherPopup.style.top = (rect.bottom + window.scrollY) + 'px';
-                weatherPopup.style.left = (rect.left + window.scrollX) + 'px';
-                weatherPopup.classList.add('show');
-            };
+            if (el.dataset.weatherPopupBound === 'true') return;
+            el.dataset.weatherPopupBound = 'true';
 
-            el.onmouseleave = function(e) {
-                var popupRect = weatherPopup.getBoundingClientRect();
-                if (e.clientX >= popupRect.left && e.clientX <= popupRect.right &&
-                    e.clientY >= popupRect.top && e.clientY <= popupRect.bottom) return;
-                weatherPopup.classList.remove('show');
-            };
-
-            weatherPopup.onmouseleave = function() {
-                weatherPopup.classList.remove('show');
-            };
-
-            // 手机端长按
-            el.addEventListener('touchstart', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
+            function positionPopup() {
                 var rect = el.getBoundingClientRect();
                 weatherPopup.classList.add('show');
                 var popupRect = weatherPopup.getBoundingClientRect();
-                var popupCenter = rect.left + rect.width / 2;
-                weatherPopup.style.setProperty('left', (popupCenter - popupRect.width / 2) + 'px', 'important');
-                weatherPopup.style.setProperty('top', (rect.bottom + window.scrollY + 4) + 'px', 'important');
-            }, { passive: false });
+                var left = Math.max(8, Math.min(rect.left + rect.width / 2 - popupRect.width / 2, window.innerWidth - popupRect.width - 8));
+                var top = rect.bottom + 8;
+                if (top + popupRect.height > window.innerHeight - 8 && rect.top > popupRect.height + 16) {
+                    top = rect.top - popupRect.height - 8;
+                }
+                weatherPopup.style.setProperty('left', left + 'px', 'important');
+                weatherPopup.style.setProperty('top', Math.max(8, top) + 'px', 'important');
+                el.setAttribute('aria-expanded', 'true');
+            }
 
-            el.addEventListener('touchend', function(e) {
-                e.stopPropagation();
+            function hidePopup() {
                 weatherPopup.classList.remove('show');
-            });
-        });
+                el.setAttribute('aria-expanded', 'false');
+            }
 
-        // 点击关闭
-        document.addEventListener('click', function(e) {
-            containers.forEach(function(item) {
-                var wp = document.getElementById(item.popup);
-                if (wp && (!item.el || e.target !== item.el)) {
-                    wp.classList.remove('show');
+            function togglePopup(event) {
+                if (event) event.stopPropagation();
+                if (weatherPopup.classList.contains('show')) {
+                    hidePopup();
+                } else {
+                    positionPopup();
+                    el.setAttribute('aria-expanded', 'true');
+                }
+            }
+
+            el.setAttribute('aria-expanded', 'false');
+            el.addEventListener('click', togglePopup);
+            el.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    togglePopup(event);
+                } else if (event.key === 'Escape') {
+                    hidePopup();
                 }
             });
+            el.addEventListener('mouseleave', function(event) {
+                if (weatherPopup.classList.contains('show') && !weatherPopup.contains(event.relatedTarget)) hidePopup();
+            });
+            weatherPopup.addEventListener('mouseleave', hidePopup);
+            weatherPopup.addEventListener('click', function(event) { event.stopPropagation(); });
+            window.addEventListener('resize', hidePopup);
+            window.addEventListener('scroll', hidePopup, { passive: true });
         });
 
+        if (!document.documentElement.dataset.weatherOutsideClickBound) {
+            document.documentElement.dataset.weatherOutsideClickBound = 'true';
+            document.addEventListener('click', function() {
+                containers.forEach(function(item) {
+                    var popup = document.getElementById(item.popup);
+                    if (popup) popup.classList.remove('show');
+                    if (item.el) item.el.setAttribute('aria-expanded', 'false');
+                });
+            });
+        }
     } catch (error) {
         containers.forEach(function(item) {
-            if (item.el) {
-                item.el.innerHTML = '<span><i class="fa-solid fa-triangle-exclamation"></i> 显示错误</span>';
-            }
+            if (item.el) item.el.innerHTML = '<span><i class="fa-solid fa-triangle-exclamation"></i> 天气显示暂不可用</span>';
         });
     }
 }

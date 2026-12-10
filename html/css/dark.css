@@ -245,10 +245,57 @@ body.night .weather-widget {
     background: rgba(70, 70, 70, 0.6);
 }
 
-body.night .weather-popup {
-    background: rgba(58, 58, 58, 0.95);
-    color: #d8d8d8;
+body.night .weather-widget:hover,
+body.night .weather-widget:focus-visible,
+body.night .weather-widget[aria-expanded="true"] {
+    background: rgba(80, 90, 105, 0.82);
+    border-color: rgba(96, 165, 250, 0.35);
 }
+
+body.night .weather-widget .weather-city,
+body.night .weather-widget .weather-condition,
+body.night .weather-widget .weather-temperature {
+    color: #e2e8f0;
+}
+
+body.night .weather-popup {
+    background: rgba(30, 41, 59, 0.98);
+    border-color: rgba(100, 116, 139, 0.45);
+    color: #d8e1ed;
+}
+
+body.night .weather-popup-header strong,
+body.night .current-weather .temp {
+    color: #f1f5f9;
+}
+
+body.night .weather-popup-eyebrow,
+body.night .weather-updated,
+body.night .current-weather .description,
+body.night .forecast-heading {
+    color: #94a3b8;
+}
+
+body.night .current-weather {
+    background: linear-gradient(135deg, rgba(30, 64, 110, 0.55), rgba(76, 55, 115, 0.42));
+    border-color: rgba(96, 165, 250, 0.2);
+}
+
+body.night .weather-details .detail-item,
+body.night .forecast-item {
+    background: rgba(51, 65, 85, 0.72);
+    border-color: rgba(100, 116, 139, 0.2);
+}
+
+body.night .weather-details .detail-label,
+body.night .forecast-date,
+body.night .forecast-condition {
+    color: #cbd5e1;
+}
+
+body.night .weather-details .detail-value { color: #f1f5f9; }
+body.night .forecast-item.today { background: rgba(30, 64, 110, 0.52); border-color: rgba(96, 165, 250, 0.25); }
+body.night .forecast-item:hover { background: rgba(71, 85, 105, 0.75); }
 
 body.night .forecast-date {
     color: #e0e0e0;
