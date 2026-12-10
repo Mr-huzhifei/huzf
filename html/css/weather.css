@@ -35,8 +35,21 @@
 .weather-widget .weather-temperature { color: #0f172a; font-size: 14px; font-weight: 700; letter-spacing: -0.03em; }
 .weather-widget .weather-condition { color: #475569; }
 .weather-widget .fa-location-dot { color: #3b82f6; font-size: 12px; }
-.weather-widget .weather-condition-icon { color: #f59e0b; font-size: 15px; }
-.weather-widget .weather-chevron { color: #94a3b8; font-size: 9px; transition: transform 0.2s ease; }
+.weather-widget .weather-condition-icon { font-size: 15px; }
+.weather-chevron { color: #94a3b8; font-size: 9px; transition: transform 0.2s ease; }
+
+/* 按天气现象着色：晴暖黄，多云柔灰，雨雪清蓝，雾霾灰，雷暴紫 */
+.weather-type-sunny { --weather-accent: #f59e0b; --weather-glow: rgba(245, 158, 11, 0.2); }
+.weather-type-partly-cloudy { --weather-accent: #f0a43a; --weather-glow: rgba(240, 164, 58, 0.18); }
+.weather-type-cloudy { --weather-accent: #64748b; --weather-glow: rgba(100, 116, 139, 0.14); }
+.weather-type-rainy { --weather-accent: #3182ce; --weather-glow: rgba(49, 130, 206, 0.2); }
+.weather-type-snowy { --weather-accent: #38a3d1; --weather-glow: rgba(56, 163, 209, 0.22); }
+.weather-type-misty { --weather-accent: #718096; --weather-glow: rgba(113, 128, 150, 0.16); }
+.weather-type-windy { --weather-accent: #38a3a5; --weather-glow: rgba(56, 163, 165, 0.18); }
+.weather-type-stormy { --weather-accent: #805ad5; --weather-glow: rgba(128, 90, 213, 0.24); }
+.weather-widget .weather-condition-icon { color: var(--weather-accent, #64748b); }
+.forecast-icon { color: var(--weather-accent, #64748b); }
+.forecast-icon i { color: currentColor; }
 .weather-widget[aria-expanded="true"] .weather-chevron { transform: rotate(180deg); }
 
 /* 天气详情浮层 */
@@ -81,7 +94,7 @@
 .current-temp { display: flex; flex-direction: column; gap: 1px; }
 .current-weather .temp { color: #0f172a; font-size: 42px; font-weight: 650; line-height: 1; letter-spacing: -0.055em; }
 .current-weather .description { margin-top: 5px; color: #64748b; font-size: 13px; font-weight: 550; }
-.current-weather .weather-icon i { color: #f59e0b; font-size: 34px; filter: drop-shadow(0 4px 8px rgba(245, 158, 11, 0.18)); }
+.current-weather .weather-icon i { color: var(--weather-accent, #64748b); font-size: 34px; filter: drop-shadow(0 4px 8px var(--weather-glow, rgba(100, 116, 139, 0.16))); }
 
 .weather-details { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 14px; padding: 0; background: transparent; }
 .weather-details .detail-item { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 7px 9px; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 10px; }
@@ -96,7 +109,7 @@
 .forecast-item.today { background: #eff6ff; border-color: #dbeafe; }
 .forecast-date { color: #64748b; font-size: 10px; font-weight: 650; }
 .forecast-item.today .forecast-date { color: #2563eb; }
-.forecast-icon i { color: #f59e0b; font-size: 20px; }
+.forecast-icon i { color: currentColor; font-size: 20px; filter: drop-shadow(0 3px 6px var(--weather-glow, rgba(100, 116, 139, 0.16))); }
 .forecast-condition { max-width: 100%; overflow: hidden; color: #475569; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .forecast-temp { display: flex; gap: 6px; font-size: 10px; font-weight: 650; }
 .forecast-temp .high { color: #ef4444; }
@@ -106,6 +119,17 @@
 .weather-widget.loading { opacity: 0.68; }
 .weather-widget.loading .weather-condition-icon { animation: weather-spin 1.3s linear infinite; }
 @keyframes weather-spin { to { transform: rotate(360deg); } }
+
+body.night .weather-popup { color: #d8e1ed; background: rgba(30, 41, 59, 0.98); border-color: rgba(100, 116, 139, 0.45); }
+body.night .weather-popup-header strong, body.night .current-weather .temp { color: #f1f5f9; }
+body.night .weather-popup-eyebrow, body.night .weather-updated, body.night .current-weather .description, body.night .forecast-heading { color: #94a3b8; }
+body.night .current-weather { background: linear-gradient(135deg, rgba(30, 64, 110, 0.55), rgba(76, 55, 115, 0.42)); border-color: rgba(96, 165, 250, 0.2); }
+body.night .weather-details .detail-item, body.night .forecast-item { background: rgba(51, 65, 85, 0.72); border-color: rgba(100, 116, 139, 0.2); }
+body.night .weather-details .detail-label, body.night .forecast-date, body.night .forecast-condition { color: #cbd5e1; }
+body.night .weather-details .detail-value { color: #f1f5f9; }
+body.night .forecast-item.today { background: rgba(30, 64, 110, 0.52); border-color: rgba(96, 165, 250, 0.25); }
+body.night .forecast-item:hover { background: rgba(71, 85, 105, 0.75); }
+
 @media (prefers-reduced-motion: reduce) {
     .weather-widget, .weather-popup, .forecast-item { transition: none; }
     .weather-widget.loading .weather-condition-icon { animation: none; }

@@ -61,19 +61,31 @@ async function getCurrentCity() {
     return WEATHER_CONFIG.DEFAULT_LOCATION;
 }
 
-// 获取天气图标
-function getWeatherIcon(text) {
-    var icons = {
-        '晴': 'sun', '多云': 'cloud', '阴': 'cloud',
-        '小雨': 'cloud-rain', '中雨': 'cloud-rain', '大雨': 'cloud-showers-heavy', '暴雨': 'cloud-showers-heavy', '雨': 'cloud-rain',
-        '小雪': 'snowflake', '中雪': 'snowflake', '大雪': 'snowflake', '暴雪': 'snowflake', '雪': 'snowflake',
-        '雷阵雨': 'cloud-bolt', '冰雹': 'cloud-hail', '沙尘暴': 'wind', '雾': 'smog', '霾': 'smog'
-    };
-    var keys = Object.keys(icons).sort(function(a, b) { return b.length - a.length; });
+// 天气接口提供天气现象代码和描述文字，不直接返回可展示的天气图标图片。
+// 使用接口描述文字匹配图标类型，避免不同代码表版本不一致导致错配。
+function getWeatherType(text) {
     text = String(text || '');
-    for (var i = 0; i < keys.length; i++) {
-        if (text.includes(keys[i])) return 'fa-' + icons[keys[i]];
-    }
+    if (/雷|冰雹/.test(text)) return 'stormy';
+    if (/雨|阵雨/.test(text)) return 'rainy';
+    if (/雪|冻雨/.test(text)) return 'snowy';
+    if (/雾|霾/.test(text)) return 'misty';
+    if (/风|沙|尘/.test(text)) return 'windy';
+    if (/晴/.test(text)) return 'sunny';
+    if (/多云/.test(text)) return 'partly-cloudy';
+    return 'cloudy';
+}
+
+function getWeatherIcon(text) {
+    text = String(text || '');
+    if (/晴间多云|晴转多云|多云转晴/.test(text)) return 'fa-cloud-sun';
+    if (/雷|冰雹/.test(text)) return 'fa-cloud-bolt';
+    if (/暴雨|大雨/.test(text)) return 'fa-cloud-showers-heavy';
+    if (/雨|阵雨/.test(text)) return 'fa-cloud-rain';
+    if (/雪|冻雨/.test(text)) return 'fa-snowflake';
+    if (/雾|霾/.test(text)) return 'fa-smog';
+    if (/风|沙|尘/.test(text)) return 'fa-wind';
+    if (/晴/.test(text)) return 'fa-sun';
+    if (/多云/.test(text)) return 'fa-cloud-sun';
     return 'fa-cloud';
 }
 
@@ -131,12 +143,14 @@ function generateForecastHTML(forecast) {
     return forecast.daily.slice(0, 3).map(function(day, index) {
         var dateInfo = formatDate(day.date);
         var label = index === 0 ? '今天' : dateInfo.weekday;
-        var condition = escapeWeatherHTML(day.text_day || '');
+        var conditionText = day.text_day || '';
+        var condition = escapeWeatherHTML(conditionText);
+        var weatherType = getWeatherType(conditionText);
         var high = escapeWeatherHTML(day.high);
         var low = escapeWeatherHTML(day.low);
         return '<div class="forecast-item ' + (index === 0 ? 'today' : '') + '">' +
             '<div class="forecast-date">' + label + '</div>' +
-            '<div class="forecast-icon"><i class="fa-solid ' + getWeatherIcon(day.text_day || '') + '"></i></div>' +
+            '<div class="forecast-icon weather-type-' + weatherType + '"><i class="fa-solid ' + getWeatherIcon(conditionText) + '"></i></div>' +
             '<div class="forecast-condition">' + condition + '</div>' +
             '<div class="forecast-temp"><span class="high">' + high + '°</span><span class="low">' + low + '°</span></div>' +
             '</div>';
@@ -163,6 +177,7 @@ function updateWeatherDisplay(data) {
         var feelsLike = now.feels_like == null ? '' : escapeWeatherHTML(now.feels_like) + '°';
         var humidity = now.humidity == null ? '' : escapeWeatherHTML(now.humidity) + '%';
         var wind = [now.wind_direction, now.wind_scale ? now.wind_scale + '级' : ''].filter(Boolean).map(function(value) { return escapeWeatherHTML(value); }).join(' ');
+        var weatherType = getWeatherType(now.text || '');
         var weatherIcon = getWeatherIcon(now.text || '');
         var updatedAt = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 
@@ -171,6 +186,7 @@ function updateWeatherDisplay(data) {
             if (!el) return;
 
             el.classList.add('weather-widget');
+            el.dataset.weatherType = weatherType;
             el.setAttribute('role', 'button');
             el.setAttribute('tabindex', '0');
             el.setAttribute('aria-haspopup', 'dialog');
@@ -179,7 +195,7 @@ function updateWeatherDisplay(data) {
                 '<i class="fa-solid fa-location-dot" aria-hidden="true"></i>' +
                 '<span class="weather-city">' + city + '</span>' +
                 '<span class="weather-temperature">' + temperature + '°</span>' +
-                '<i class="fa-solid ' + weatherIcon + ' weather-condition-icon" aria-hidden="true"></i>' +
+                '<i class="fa-solid ' + weatherIcon + ' weather-condition-icon weather-type-' + weatherType + '" aria-hidden="true"></i>' +
                 '<span class="weather-condition">' + condition + '</span>' +
                 '<i class="fa-solid fa-chevron-down weather-chevron" aria-hidden="true"></i>' +
                 '</div>';
@@ -198,7 +214,7 @@ function updateWeatherDisplay(data) {
                 '<div><span class="weather-popup-eyebrow">当前天气</span><strong><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ' + city + '</strong></div>' +
                 '<span class="weather-updated">更新于 ' + updatedAt + '</span>' +
                 '</div>' +
-                '<div class="current-weather">' +
+                '<div class="current-weather weather-type-' + weatherType + '">' +
                 '<div class="current-temp"><span class="temp">' + temperature + '°</span>' +
                 '<span class="description">' + condition + '</span></div>' +
                 '<div class="weather-icon"><i class="fa-solid ' + weatherIcon + '" aria-hidden="true"></i></div>' +
