@@ -73,11 +73,15 @@ function getWeatherTextInfo(text) {
     if (/风|沙|尘/.test(text)) return { type: 'windy', icon: 'fa-wind' };
     if (/晴/.test(text)) return { type: 'sunny', icon: 'fa-sun' };
     if (/多云/.test(text)) return { type: 'partly-cloudy', icon: 'fa-cloud-sun' };
-    return { type: 'cloudy', icon: 'fa-cloud' };
+    if (/阴/.test(text)) return { type: 'cloudy', icon: 'fa-cloud' };
+    return null;
 }
 
-// 优先使用心知天气代码；未知代码时回退到天气描述文字分类。
+// 明确天气描述优先，避免 API 代码与文字不一致时显示错误图标。
 function getWeatherIconInfo(code, text) {
+    var textInfo = getWeatherTextInfo(text);
+    if (textInfo) return textInfo;
+
     var codeString = String(code == null ? '' : code).trim();
     var numericCode = /^[0-9]{1,3}$/.test(codeString) ? Number(codeString) : -1;
 
@@ -121,7 +125,7 @@ function getWeatherIconInfo(code, text) {
         case 36: return { type: 'stormy', icon: 'fa-tornado' };
         case 37: return { type: 'snowy', icon: 'fa-temperature-low' };
         case 38: return { type: 'sunny', icon: 'fa-temperature-high' };
-        default: return getWeatherTextInfo(text);
+        default: return { type: 'cloudy', icon: 'fa-cloud' };
     }
 }
 
