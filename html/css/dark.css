@@ -323,9 +323,4 @@ body.night .forecast-item:hover { background: rgba(71, 85, 105, 0.75); }
         background-color: transparent;
     }
 
-    /* 手机端天气弹出框深色适配 */
-    body.night .weather-popup {
-        background: #3a3a3a !important;
-        color: #d8d8d8;
-    }
 }

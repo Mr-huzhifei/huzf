@@ -171,64 +171,18 @@
     }
 
     .logo-env .weather-widget-mobile .weather-widget {
-        height: 42px;
-        font-size: 14px;
-        padding: 0 14px;
+        max-width: 100%;
         margin: 0;
     }
 
-    .logo-env .weather-widget-mobile .weather-widget span {
-        font-size: 14px;
-    }
-
-    .logo-env .weather-widget-mobile .weather-widget .weather-main {
-        gap: 8px;
-    }
-
-    /* 手机端天气弹出框 - 适中尺寸，位于天气下方居中 */
-    .weather-popup {
-        position: fixed !important;
-        left: auto !important;
-        right: auto !important;
-        top: auto !important;
-        bottom: auto !important;
-        transform: translateY(6px);
-        width: 260px !important;
-        max-width: calc(100vw - 16px) !important;
-        z-index: 9999;
-        padding: 14px;
-        font-size: 13px;
-        border-radius: 12px !important;
-    }
-
-    .weather-popup.show {
-        transform: translateY(0);
-    }
-
-    .weather-popup:not(.show) {
-        opacity: 0;
-        visibility: hidden;
-        transition: opacity 0.15s ease, visibility 0.15s ease, transform 0.2s ease;
-    }
-
-    .weather-popup.show {
-        opacity: 1;
-        visibility: visible;
-        transition: transform 0.2s ease;
-    }
-
+    /* Weather popover sizing is defined in weather.css for desktop and mobile. */
     /* 手机端预报样式 */
     .forecast {
         gap: 6px;
     }
 
     .forecast-item {
-        min-width: 65px;
         padding: 8px 4px;
-    }
-
-    .forecast-item .forecast-icon i {
-        font-size: 22px !important;
     }
 
     .forecast-item .forecast-date {
@@ -239,21 +193,13 @@
         font-size: 12px;
     }
 
-    .current-weather .temp {
-        font-size: 28px;
-    }
-
     .current-weather .description {
         font-size: 13px;
     }
 
-    .current-weather .weather-icon i {
-        font-size: 30px !important;
-    }
-
     .current-weather {
         margin-bottom: 14px;
-        padding: 0 6px;
+        padding: 12px;
     }
 
     /* 手机端切换按钮右对齐 */
