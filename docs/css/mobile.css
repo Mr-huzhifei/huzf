@@ -177,14 +177,6 @@
         margin: 0;
     }
 
-    .logo-env .weather-widget-mobile .weather-widget i {
-        font-size: 16px !important;
-    }
-
-    .logo-env .weather-widget-mobile .weather-widget .fa-location-dot {
-        font-size: 16px !important;
-    }
-
     .logo-env .weather-widget-mobile .weather-widget span {
         font-size: 14px;
     }

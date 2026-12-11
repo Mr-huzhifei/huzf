@@ -139,7 +139,6 @@
 .forecast-item.today { background: #eff6ff; border-color: #dbeafe; }
 .forecast-date { color: #64748b; font-size: 10px; font-weight: 650; }
 .forecast-item.today .forecast-date { color: #2563eb; }
-.forecast-icon i { color: var(--weather-accent, #64748b); font-size: 18px; filter: drop-shadow(0 3px 6px var(--weather-glow, rgba(100, 116, 139, 0.16))); }
 .forecast-condition { max-width: 100%; overflow: hidden; color: #475569; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .forecast-temp { display: flex; gap: 6px; font-size: 10px; font-weight: 650; }
 .forecast-temp .high { color: #ef4444; }
@@ -149,16 +148,6 @@
 .weather-widget.loading { opacity: 0.68; }
 .weather-widget.loading .weather-condition-icon { animation: weather-spin 1.3s linear infinite; }
 @keyframes weather-spin { to { transform: rotate(360deg); } }
-
-body.night .weather-popup { color: #d8e1ed; background: rgba(30, 41, 59, 0.98); border-color: rgba(100, 116, 139, 0.45); }
-body.night .weather-popup-header strong, body.night .current-weather .temp { color: #f1f5f9; }
-body.night .weather-popup-eyebrow, body.night .weather-updated, body.night .current-weather .description, body.night .forecast-heading { color: #94a3b8; }
-body.night .current-weather { background: linear-gradient(135deg, rgba(30, 64, 110, 0.55), rgba(76, 55, 115, 0.42)); border-color: rgba(96, 165, 250, 0.2); }
-body.night .weather-details .detail-item, body.night .forecast-item { background: rgba(51, 65, 85, 0.72); border-color: rgba(100, 116, 139, 0.2); }
-body.night .weather-details .detail-label, body.night .forecast-date, body.night .forecast-condition { color: #cbd5e1; }
-body.night .weather-details .detail-value { color: #f1f5f9; }
-body.night .forecast-item.today { background: rgba(30, 64, 110, 0.52); border-color: rgba(96, 165, 250, 0.25); }
-body.night .forecast-item:hover { background: rgba(71, 85, 105, 0.75); }
 
 @media (prefers-reduced-motion: reduce) {
     .weather-widget, .weather-popup, .forecast-item { transition: none; }
@@ -173,9 +162,8 @@ body.night .forecast-item:hover { background: rgba(71, 85, 105, 0.75); }
     .weather-widget .weather-condition { max-width: 3em; overflow: hidden; text-overflow: ellipsis; }
     .weather-widget .fa-location-dot,
     .weather-widget .weather-condition-icon { width: 24px; height: 24px; flex-basis: 24px; border-radius: 8px; }
-    .weather-widget .weather-condition-icon .weather-glyph { font-size: 14px !important; }
-    .logo-env .weather-widget-mobile .weather-widget i { font-size: 12px !important; }
     .logo-env .weather-widget-mobile .weather-widget .fa-location-dot { font-size: 11px !important; }
+    .logo-env .weather-widget-mobile .weather-widget .weather-condition-icon .weather-glyph { font-size: 14px !important; }
     .weather-widget .weather-chevron { padding-left: 6px; }
     .weather-popup { width: min(340px, calc(100vw - 20px)); padding: 15px; border-radius: 17px; }
 }
